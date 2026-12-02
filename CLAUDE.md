@@ -42,6 +42,7 @@ a ogni modifica pubblicata** (nello stesso commit; è partito dal numero dei com
 | `giochi/impostore/parole.js`, `numeri.js`, `luoghi.js` | **Parole di Impostore** (in pacchetti), **domande** della variante Numeri e **luoghi** della variante Luoghi. |
 | `giochi/lupus/ruoli.js` | **Ruoli di Lupus**. |
 | `strumenti/traccia-soluzioni/` | Schermate con le soluzioni di tutte le tavole di Traccia (una scheda per area) e `soluzioni.json`. Servono solo a Simo, l'app non le usa. Se una tavola cambia, rifarle. |
+| `giochi/traccia/progressi.js` | Calcola, dai progressi salvati e dalle tavole di adesso, se Traccia è «completato» (0 niente, 1 oro, 2 dark matter). Lo usa solo la home per il rettangolo di Traccia (vedi «Avvisi sulla home»). |
 | `giochi/mental/sfide/`, `strumenti/mental.js` e `strumenti/mental-enigmi.js` | **Sfide di MENTAL**, un file per mese, lo strumento che ne prepara di nuove e il catalogo degli enigmi scritti a mano (vedi la sezione MENTAL). |
 | `comune/lib/` | **Librerie esterne copiate nella repo** (`mqtt.min.js` per poker e stanze di Claude Machine, `qrcode.js` per il QR del tavolo), con versione, licenza e impronta nel `LEGGIMI.md`. |
 | `icone/icona.svg` | **Icona dell'app** (asso di cuori con la S, pedone, piramide a tre livelli sospesi, dado, stelle). I PNG si rigenerano con `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node icone/genera.js`; se cambi l'icona, alza anche il `?v=` nei link `icone/…` delle pagine e del manifest. |
@@ -241,7 +242,9 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-alibi` (modo, livello, luogo, telefoni), `gds-alibi-partita` (`par` e `caso` intero, telefoni, `io`, consegna, accusa, taccuino `tac`), `gds-alibi-storico` (casi chiusi: risolto o no, durata);
   - `gds-machine` (impostazioni e nome), `gds-machine-partita` (partita o sessione di stanza), `gds-machine-stanze` (stanze aperte su questo telefono);
   - `gds-mental-partite` (tavole a metà di MENTAL, per data, e allenamenti `data|prova`), `gds-mental-storico` (l'esito ufficiale di ogni giorno giocato, con le consegne sbagliate: è «Le mie sfide»);
+  - `gds-mental-visto` (il giorno di Roma in cui è stata aperta la sfida di MENTAL, la scrive la pagina di MENTAL e la legge la home per il bordino; sta solo lì, non in `dati`);
   - `gds-traccia` (dove eri rimasto: `area`, `idx` per area), `gds-traccia-storico` (`{ v: 1, t: { idTavola: ['RRUL…'] }, logo }`: le soluzioni trovate come direzioni, cioè i progressi e le stelle);
+  - `gds-traccia-sigillo` (`{ h, l }`: ultimo livello di «completato» calcolato dalla home, `l` = 0/1/2, e l'impronta `h` di storico e tavole con cui è stato calcolato; serve a non far lampeggiare il rettangolo, si può cancellare senza danni);
   - `giochidisimo:7wonders` e `giochidisimo:7wonders:storico`;
   - poker, con il vecchio prefisso `fiches:` (vedi la sezione Poker);
   - `gds-ultimo-uso` (quando è stato aperto l'ultima volta ogni gioco, la scrive `comune/pulizia.js`).
@@ -250,6 +253,31 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
 - **Giro al tavolo:** si gioca sempre in **senso antiorario** (il prossimo è a destra), tranne a poker. Nei testi
   scrivi «antiorario» e, quando le regole originali dicono «a sinistra», adatta a «a destra».
 - **Disegni:** solo disegni originali. Niente riproduzioni di disegni protetti: per esempio le facce vere delle monete in euro non si copiano, e infatti le monete di Conta Monete sono inventate.
+
+### Avvisi sulla home (MENTAL e Traccia) → `index.html`
+
+Chiesti da Simo il 2/12/2026, per vedere a colpo d'occhio cosa c'è da fare. Tutto si ricalcola ogni volta che si apre la home
+(e quando si torna sulla pagina), niente è scritto «a mano».
+- **MENTAL da vedere:** un bordino leggero (menta `#3DDCA0`) sulla **carta Giochi** della home e sul **rettangolo di MENTAL** nell'elenco,
+  finché la sfida di oggi non è stata aperta. La pagina di MENTAL scrive in `gds-mental-visto` il giorno (di Roma) quando mostra la
+  sfida di oggi (`segnaVisto` in `giochi/mental/index.html`, anche da `#gioca=oggi`); la home confronta con `oggiRoma()`. Ogni giorno
+  nuovo il bordino ritorna. Non compare prima del lancio né dopo l'ultimo giorno di `MENTAL_INDICE` (la home carica
+  `giochi/mental/sfide/indice.js`: se sfide pronte finiscono, niente bordino). Il segno è marcato dall'elemento `data-mental`.
+- **Traccia completato** (rettangolo di Traccia nell'elenco Giochi), calcolato da `giochi/traccia/progressi.js`:
+  - **bordo oro** (`.game.oro`): tutte le tavole delle aree normali risolte, almeno una soluzione a testa (stelle e Segreto non contano);
+  - **dark matter** (`.game.dm`): in più tutte le stelle (ogni tavola con `stella` ha tutte le sue soluzioni) e tutte le tavole
+    del Segreto. Fondo viola-blu-magenta animato (nebulose che ruotano piano, riflesso che passa, stelline), cornice e angoli
+    dorati come le copertine dei libri, scritta dorata e **senza descrizione**; con «movimento ridotto» sta ferma.
+  - **Se si aggiungono livelli spariscono da soli:** si ricalcola dalle tavole di `tavole.js` di quel momento (tavola nuova, area
+    nuova, una soluzione in più per una stella, tavola modificata la cui vecchia linea non regge più: il motore la ricontrolla come fa
+    la pagina). Una tavola nuova nel Segreto toglie solo la dark matter, una nei livelli normali toglie anche l'oro. Non serve toccare
+    niente, ma se aggiungi tavole **rilancia** `node prove/traccia.progressi.test.js`.
+  - **Come funziona:** la home legge `gds-traccia-storico`; se c'è carica (a richiesta) `tavole.js` e `progressi.js`, e `motore.js`
+    solo se la stima veloce dice che potrebbe essere completo. Il risultato va in `gds-traccia-sigillo` con un'impronta di storico +
+    tavole: finché l'impronta è la stessa non si ricalcola, e il primo disegno usa l'ultimo livello salvato (niente lampo).
+- **Prove:** `node prove/traccia.progressi.test.js` (livelli 0/1/2 con le soluzioni di tutte le 83 tavole, soluzioni doppie o
+  sbagliate, livelli aggiunti, tavola modificata); nel browser serve l'orologio spostato in un giorno dentro `MENTAL_INDICE`
+  (`page.clock.setFixedTime`) e `localStorage` di Traccia pieno, poi si guardano le classi `nuovo`, `oro`, `dm` e gli screenshot.
 
 ### Pulizia dei dati → `comune/pulizia.js`
 
@@ -262,7 +290,8 @@ nomi, squadre, impostazioni e partite di un gioco che non usa vanno via.
   di tutti i giochi, compresi nome e tavoli del poker.
 - **Restano sempre:**
   - gli storici (`giochidisimo:7wonders:storico`, `gds-dossier-storico`, che serve a bilanciare gli indizi, `gds-camelup-storico`,
-    `gds-codenames-storico`, `gds-societa-storico`, `gds-alibi-storico`, `gds-mental-storico`, `gds-traccia-storico`, cioè i progressi di Traccia);
+    `gds-codenames-storico`, `gds-societa-storico`, `gds-alibi-storico`, `gds-mental-storico`, `gds-traccia-storico`, cioè i progressi di Traccia,
+    `gds-mental-visto` e `gds-traccia-sigillo`, due segni che la home ricalcola da sola);
   - `fiches:device`;
   - tutto ciò che non è elencato. Sullo stesso indirizzo `corrsimone1-maker.github.io` ci sono anche altri siti di
     Simo, quindi **mai** `localStorage.clear()`.

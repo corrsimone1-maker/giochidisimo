@@ -709,6 +709,12 @@ function serie() {
    OGGI
    ===================================================================== */
 let contoT = null;
+/* La home segna con un bordino leggero MENTAL finché la sfida di oggi non è stata aperta almeno una volta:
+   qui si scrive il giorno (di Roma) in cui è stata vista. Si segna solo quando la sfida di oggi c'è davvero. */
+function segnaVisto(giorno) {
+  if (giorno !== M.giornoRoma()) return;
+  try { localStorage.setItem('gds-mental-visto', giorno); } catch (e) {}
+}
 async function apriOggi() {
   mostra('sOggi');
   await caricaIntorno(OGGI);
@@ -726,6 +732,7 @@ function disegnaOggi() {
   } else if (!s) {
     h = `<div class="attesa-sfida"><h2>La sfida di oggi non è ancora pronta</h2><p class="piccolo">Le sfide si preparano in anticipo e si controllano una per una: quando c’è, arriva da sola. Intanto c’è il calendario.</p></div>`;
   } else {
+    segnaVisto(OGGI);
     const r = rec(OGGI), E = M.motori[s.gioco];
     let stato = '', cta = 'Inizia la sfida';
     if (r && r.esito === 'corso') { stato = 'In corso'; cta = 'Riprendi'; }
@@ -785,6 +792,7 @@ async function apriGioco(data, prova) {
   if (!M.dataValida(data) || data > OGGI || data < M.LANCIO) return vai('');
   await caricaMese(M.meseDi(data));
   const s = M.dati[data]; if (!s) return vai('');
+  segnaVisto(data);
   const r = rec(data);
   if (!r) return vai(data === OGGI ? '' : '#calendario=' + M.meseDi(data));
   if (!prova && r.esito !== 'corso') return vai('#esito=' + data);
