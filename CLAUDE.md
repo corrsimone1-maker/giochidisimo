@@ -43,6 +43,7 @@ a ogni modifica pubblicata** (nello stesso commit; è partito dal numero dei com
 | `giochi/lupus/ruoli.js` | **Ruoli di Lupus**. |
 | `strumenti/traccia-soluzioni/` | Schermate con le soluzioni di tutte le tavole di Traccia (una scheda per area) e `soluzioni.json`. Servono solo a Simo, l'app non le usa. Se una tavola cambia, rifarle. |
 | `giochi/traccia/progressi.js` | Calcola, dai progressi salvati e dalle tavole di adesso, se Traccia è «completato» (0 niente, 1 oro, 2 dark matter). Lo usa solo la home per il rettangolo di Traccia (vedi «Avvisi sulla home»). |
+| `giochi/traccia/darkmatter.js` | Lo shader WebGL2 della dark matter del rettangolo di Traccia sulla home (`DARKMATTER.avvia(canvas)`); la home lo carica solo quando Traccia è completato al 100% (vedi «Avvisi sulla home»). |
 | `giochi/mental/sfide/`, `strumenti/mental.js` e `strumenti/mental-enigmi.js` | **Sfide di MENTAL**, un file per mese, lo strumento che ne prepara di nuove e il catalogo degli enigmi scritti a mano (vedi la sezione MENTAL). |
 | `comune/lib/` | **Librerie esterne copiate nella repo** (`mqtt.min.js` per poker e stanze di Claude Machine, `qrcode.js` per il QR del tavolo), con versione, licenza e impronta nel `LEGGIMI.md`. |
 | `icone/icona.svg` | **Icona dell'app** (asso di cuori con la S, pedone, piramide a tre livelli sospesi, dado, stelle). I PNG si rigenerano con `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node icone/genera.js`; se cambi l'icona, alza anche il `?v=` nei link `icone/…` delle pagine e del manifest. |
@@ -268,9 +269,14 @@ Chiesti da Simo il 2/12/2026, per vedere a colpo d'occhio cosa c'è da fare. Tut
     Al posto della descrizione c'è il suggerimento `SUGGERIMENTO_DM` («Tutti i livelli fatti! Prova a completare tutte le stelle e i livelli
     segreti per ottenere la dark matter.»);
   - **dark matter** (`.game.dm`): in più tutte le stelle (ogni tavola con `stella` ha tutte le sue soluzioni) e tutte le tavole
-    del Segreto. Fondo viola-blu-magenta animato (nebulose che ruotano piano, riflesso che passa, stelline), cornice e angoli
-    dorati come le copertine dei libri, titolo dorato e, al posto della descrizione, «Completato al 100%» in maiuscoletto tra due
-    ghirigori dorati (`FIORITURA`, uno specchiato; niente simbolo sotto il titolo); con «movimento ridotto» sta ferma.
+    del Segreto. Fondo animato **disegnato con WebGL2** (`giochi/traccia/darkmatter.js`, `self.DARKMATTER.avvia(canvas)`, in `extra` di Traccia,
+    caricato dalla home solo quando serve con `dmAvvia()`): vene di plasma magenta, azzurre e lilla nel fumo viola, indaco, prugna e blu,
+    su **tutto** il rettangolo (scelta di Simo dopo aver visto 9 proposte in GIF: «a passo d'uomo», molto lento). È un fragment shader
+    con rumore 4D (due dimensioni sono un cerchio nel tempo): il ciclo di `PERIODO` (6 s) si richiude senza salti; `RAGGIO` è quanto si
+    muove (più alto = più movimento). 24 fps, risoluzione ridotta che scende da sola se il telefono fa fatica, si ferma con pagina
+    nascosta o rettangolo fuori vista, con «movimento ridotto» disegna un solo fotogramma; senza WebGL2 resta il fondo CSS di `.dm-gl`.
+    Cornice e angoli dorati come le copertine dei libri, titolo dorato e, al posto della descrizione, «Completato al 100%» in
+    maiuscoletto piccolo tra due ghirigori dorati (`FIORITURA`, uno specchiato; niente simbolo sotto il titolo).
   - **Se si aggiungono livelli spariscono da soli:** si ricalcola dalle tavole di `tavole.js` di quel momento (tavola nuova, area
     nuova, una soluzione in più per una stella, tavola modificata la cui vecchia linea non regge più: il motore la ricontrolla come fa
     la pagina). Una tavola nuova nel Segreto toglie solo la dark matter, una nei livelli normali toglie anche l'oro. Non serve toccare

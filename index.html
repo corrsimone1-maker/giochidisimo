@@ -115,28 +115,19 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
 .game.dm .comp{display:flex;align-items:center;gap:6px;margin-top:7px;color:#D9B25A;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
 .game.dm .comp svg{width:28px;height:8px;flex:none}
 .game.dm .comp svg.dx{transform:scaleX(-1)}
-.game.dm::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(4,2,10,.6),rgba(4,2,10,.12) 58%,rgba(4,2,10,.42))}
-/* il fondo: due nebulose che ruotano piano, un riflesso che passa ogni tanto, stelline che brillano */
-.dm-n{position:absolute;left:50%;top:calc(50% + 260px);width:760px;height:760px;margin:-380px 0 0 -380px;pointer-events:none;will-change:transform;
-  background:conic-gradient(from 0deg,#07040F 0deg,#3A1673 55deg,#07040F 115deg,#0B2F55 175deg,#07040F 230deg,#5B1A78 290deg,#07040F 360deg);animation:dmgira 60s linear infinite}
-.dm-n::after{content:'';position:absolute;inset:16%;border-radius:50%;mix-blend-mode:screen;opacity:.8;animation:dmgira 41s linear infinite reverse;
-  background:radial-gradient(circle at 28% 32%,rgba(124,58,237,.55),transparent 38%),radial-gradient(circle at 72% 64%,rgba(14,116,144,.5),transparent 40%),radial-gradient(circle at 60% 24%,rgba(190,24,93,.32),transparent 34%)}
-.dm-l{position:absolute;top:0;bottom:0;left:-40%;width:34%;z-index:1;pointer-events:none;transform:skewX(-18deg);
-  background:linear-gradient(100deg,transparent,rgba(255,236,170,.17),transparent);animation:dmriflesso 8s ease-in-out infinite}
-.dm-s{position:absolute;inset:0;z-index:1;pointer-events:none;animation:dmscint 3.4s ease-in-out infinite alternate;
-  background-image:radial-gradient(1px 1px at 9% 24%,#fff,transparent 60%),radial-gradient(1.3px 1.3px at 27% 76%,#D8C4FF,transparent 60%),radial-gradient(1px 1px at 46% 16%,#fff,transparent 60%),radial-gradient(1.5px 1.5px at 63% 70%,#FFE9A8,transparent 60%),radial-gradient(1px 1px at 79% 28%,#fff,transparent 60%),radial-gradient(1.3px 1.3px at 92% 74%,#CFE2FF,transparent 60%)}
-.dm-s::after{content:'';position:absolute;inset:0;animation:dmscint 5.1s ease-in-out -2s infinite alternate;
-  background-image:radial-gradient(1.2px 1.2px at 17% 62%,#FFE9A8,transparent 60%),radial-gradient(1px 1px at 36% 38%,#fff,transparent 60%),radial-gradient(1.4px 1.4px at 55% 84%,#D8C4FF,transparent 60%),radial-gradient(1px 1px at 71% 12%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 86% 52%,#FFE9A8,transparent 60%)}
+.game.dm::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse 62% 120% at 26% 58%,rgba(4,2,10,.5),transparent 72%),linear-gradient(90deg,rgba(4,2,10,.16),rgba(4,2,10,0) 55%,rgba(4,2,10,.14))}
+.game.dm .gn{filter:drop-shadow(0 1px 3px rgba(4,2,10,.85))}
+.game.dm .comp{text-shadow:0 1px 3px rgba(4,2,10,.9)}
+/* il fondo è una dark matter disegnata con WebGL (giochi/traccia/darkmatter.js): occupa tutto il rettangolo.
+   Se WebGL manca resta questo fondo fisso, viola e blu. */
+.dm-gl{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(circle at 22% 30%,#3A1673,transparent 55%),radial-gradient(circle at 80% 70%,#0B2F55,transparent 55%),radial-gradient(circle at 60% 20%,#5B1A78,transparent 45%),#07040F}
 /* angoli dorati, come le cornici delle copertine dei libri */
 .ang{position:absolute;width:24px;height:24px;color:#D8AE4E;z-index:2;pointer-events:none}
 .ang.a1{top:3px;left:12px}
 .ang.a2{top:3px;right:4px;transform:scaleX(-1)}
 .ang.a3{bottom:3px;left:12px;transform:scaleY(-1)}
 .ang.a4{bottom:3px;right:4px;transform:scale(-1,-1)}
-@keyframes dmgira{to{transform:rotate(360deg)}}
-@keyframes dmriflesso{0%,52%{transform:translateX(0) skewX(-18deg)}100%{transform:translateX(520%) skewX(-18deg)}}
-@keyframes dmscint{from{opacity:.2}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.dm-n,.dm-n::after,.dm-l,.dm-s,.dm-s::after{animation:none}.dm-l{display:none}}
 </style>
 </head>
 <body>
@@ -148,7 +139,7 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
     <p class="hint" id="installHint" hidden>Per averla come app: in Safari tocca Condividi e poi «Aggiungi alla schermata Home».</p>
     <div class="sharerow">
       <button class="share wipe" id="wipeBtn" aria-label="Cancella nomi, squadre, impostazioni e partite di tutti i giochi (tieni premuto)"><span class="fill"></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.2 2.8v3.4h3.4"/></svg><span class="lbl">Pulisci tutto</span></button>
-      <span class="ver" aria-hidden="true">v54</span>
+      <span class="ver" aria-hidden="true">v55</span>
       <button class="share" id="shareBtn" aria-label="Condividi il link dell’app"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V2.5M6.5 6 10 2.5 13.5 6"/><path d="M6.5 9H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 15 9h-1.5"/></svg>Condividi</button>
     </div>
   </section>
@@ -282,13 +273,24 @@ function htmlGioco(g) {
   const stile = `--c:${esc(g.colore || '')}${g.filo ? ';--f:' + esc(g.filo) : ''}`;
   if (g.link === LINK_TRACCIA && livTraccia === 2) {
     return `<a class="game dm" href="${esc(g.link)}" style="${stile}" aria-label="${esc(g.nome)}: completato al cento per cento">
-      <span class="dm-n"></span><span class="dm-s"></span><span class="dm-l"></span>${[1, 2, 3, 4].map(k => ORNAMENTO_ANGOLO.replace('a#', 'a' + k)).join('')}
+      <canvas class="dm-gl" aria-hidden="true"></canvas>${[1, 2, 3, 4].map(k => ORNAMENTO_ANGOLO.replace('a#', 'a' + k)).join('')}
       <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="comp">${FIORITURA('sx')}<span>Completato al 100%</span>${FIORITURA('dx')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
   }
   const oro = g.link === LINK_TRACCIA && livTraccia === 1 ? ' oro' : '';
   const mental = g.link === LINK_MENTAL ? ' data-mental' : '';
   return `<a class="game${oro}" href="${esc(g.link)}" style="${stile}"${mental}>
       <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="gd">${esc(oro ? SUGGERIMENTO_DM : g.descrizione || '')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
+}
+/* Avvia la dark matter nei canvas presenti (ce n'è al massimo uno); quello vecchio si ferma. Se non parte, resta il fondo CSS. */
+let dmAttivo = null;
+async function dmAvvia() {
+  if (dmAttivo) { dmAttivo.stop(); dmAttivo = null; }
+  const cv = document.querySelector('canvas.dm-gl');
+  if (!cv) return;
+  try {
+    if (!self.DARKMATTER) await caricaScript(LINK_TRACCIA + 'darkmatter.js');
+    if (cv.isConnected) dmAttivo = self.DARKMATTER.avvia(cv);
+  } catch (e) {}
 }
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const caricaScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -314,7 +316,7 @@ function aggiornaTraccia() {
     if (l !== livTraccia) {
       livTraccia = l;
       const g = G.giochi.find(x => x.link === LINK_TRACCIA), li = document.querySelector('li[data-traccia]');
-      if (g && li) { li.innerHTML = htmlGioco(g); aggiornaAvvisi(); }
+      if (g && li) { li.innerHTML = htmlGioco(g); aggiornaAvvisi(); dmAvvia(); }
     }
   })();
   p.finally(() => { if (trInCorso === p) trInCorso = null; });
@@ -328,7 +330,7 @@ function renderCat(id) {
   $('games').innerHTML = list.length ? list.map(g => `<li${g.link === LINK_TRACCIA ? ' data-traccia' : ''}>${htmlGioco(g)}</li>`).join('')
     : '<li class="empty">Ancora nessun gioco qui.</li>';
   document.title = `${c.nome}, Giochi di Simo`;
-  aggiornaAvvisi();
+  aggiornaAvvisi(); dmAvvia();
   if (list.some(g => g.link === LINK_TRACCIA)) aggiornaTraccia();
   return true;
 }
