@@ -111,7 +111,10 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
 .game.dm .tx,.game.dm .spine,.game.dm .go{position:relative;z-index:2}
 .game.dm .go{color:#D9B25A}
 .game.dm .gn{background:linear-gradient(100deg,#F6E2A0 0%,#DDAE45 42%,#FBEDB8 68%,#C9973A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-.game.dm .orn{display:block;width:92px;height:10px;margin-top:8px;color:#C9973A}
+.game.dm{min-height:104px}
+.game.dm .comp{display:flex;align-items:center;gap:7px;margin-top:7px;color:#D9B25A;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.game.dm .comp svg{width:34px;height:10px;flex:none}
+.game.dm .comp svg.dx{transform:scaleX(-1)}
 .game.dm::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(4,2,10,.6),rgba(4,2,10,.12) 58%,rgba(4,2,10,.42))}
 /* il fondo: due nebulose che ruotano piano, un riflesso che passa ogni tanto, stelline che brillano */
 .dm-n{position:absolute;left:50%;top:calc(50% + 260px);width:760px;height:760px;margin:-380px 0 0 -380px;pointer-events:none;will-change:transform;
@@ -145,7 +148,7 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
     <p class="hint" id="installHint" hidden>Per averla come app: in Safari tocca Condividi e poi «Aggiungi alla schermata Home».</p>
     <div class="sharerow">
       <button class="share wipe" id="wipeBtn" aria-label="Cancella nomi, squadre, impostazioni e partite di tutti i giochi (tieni premuto)"><span class="fill"></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.2 2.8v3.4h3.4"/></svg><span class="lbl">Pulisci tutto</span></button>
-      <span class="ver" aria-hidden="true">v52</span>
+      <span class="ver" aria-hidden="true">v53</span>
       <button class="share" id="shareBtn" aria-label="Condividi il link dell’app"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V2.5M6.5 6 10 2.5 13.5 6"/><path d="M6.5 9H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 15 9h-1.5"/></svg>Condividi</button>
     </div>
   </section>
@@ -273,18 +276,19 @@ function aggiornaAvvisi() {
    l'ultimo risultato salvato; poi si ricontrolla con le tavole di adesso (se ne arrivano di nuove, sparisce). */
 let livTraccia = (() => { const s = leggiJSON(K_TR_SIGILLO); return s && (s.l === 1 || s.l === 2) ? s.l : 0; })();
 const ORNAMENTO_ANGOLO = `<svg class="ang a#" viewBox="0 0 30 30" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M1.5 28V9.5C1.5 5 5 1.5 9.5 1.5H28"/><path d="M6 24V11.5C6 8.5 8.5 6 11.5 6H24"/><path d="M11 11c2 0 3.5 1.4 3.5 3.2S13 17 11.5 16.4"/></g><circle cx="2" cy="2" r="1.7" fill="currentColor"/></svg>`;
-const ORNAMENTO_TITOLO = `<svg class="orn" viewBox="0 0 92 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M0 5H34M58 5H92"/><path d="M46 0.8 50.2 5 46 9.2 41.8 5Z" fill="currentColor"/><path d="M36 5c2-2.2 4.5-2.2 6 0M56 5c-2-2.2-4.5-2.2-6 0"/></g></svg>`;
+const FIORITURA = c => `<svg class="${c}" viewBox="0 0 36 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M35 5H15"/><path d="M15 5C11 5 10.5 1.4 7.6 1.4S3.2 4 4.9 5.7 8.6 6 8.5 4.3"/><path d="M1 8.6C3.8 8.6 5.4 7.7 7 6.6"/></g><circle cx="35" cy="5" r="1" fill="currentColor"/></svg>`;
+const SUGGERIMENTO_DM = 'Tutti i livelli fatti! Prova a completare tutte le stelle e i livelli segreti per ottenere la dark matter.';
 function htmlGioco(g) {
   const stile = `--c:${esc(g.colore || '')}${g.filo ? ';--f:' + esc(g.filo) : ''}`;
   if (g.link === LINK_TRACCIA && livTraccia === 2) {
     return `<a class="game dm" href="${esc(g.link)}" style="${stile}" aria-label="${esc(g.nome)}: completato al cento per cento">
       <span class="dm-n"></span><span class="dm-s"></span><span class="dm-l"></span>${[1, 2, 3, 4].map(k => ORNAMENTO_ANGOLO.replace('a#', 'a' + k)).join('')}
-      <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span>${ORNAMENTO_TITOLO}</span><span class="go" aria-hidden="true">›</span></a>`;
+      <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="comp">${FIORITURA('sx')}<span>Completato al 100%</span>${FIORITURA('dx')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
   }
   const oro = g.link === LINK_TRACCIA && livTraccia === 1 ? ' oro' : '';
   const mental = g.link === LINK_MENTAL ? ' data-mental' : '';
   return `<a class="game${oro}" href="${esc(g.link)}" style="${stile}"${mental}>
-      <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="gd">${esc(g.descrizione || '')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
+      <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="gd">${esc(oro ? SUGGERIMENTO_DM : g.descrizione || '')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
 }
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const caricaScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });

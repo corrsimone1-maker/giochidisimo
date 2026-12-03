@@ -264,10 +264,13 @@ Chiesti da Simo il 2/12/2026, per vedere a colpo d'occhio cosa c'è da fare. Tut
   nuovo il bordino ritorna. Non compare prima del lancio né dopo l'ultimo giorno di `MENTAL_INDICE` (la home carica
   `giochi/mental/sfide/indice.js`: se sfide pronte finiscono, niente bordino). Il segno è marcato dall'elemento `data-mental`.
 - **Traccia completato** (rettangolo di Traccia nell'elenco Giochi), calcolato da `giochi/traccia/progressi.js`:
-  - **bordo oro** (`.game.oro`): tutte le tavole delle aree normali risolte, almeno una soluzione a testa (stelle e Segreto non contano);
+  - **bordo oro** (`.game.oro`): tutte le tavole delle aree normali risolte, almeno una soluzione a testa (stelle e Segreto non contano).
+    Al posto della descrizione c'è il suggerimento `SUGGERIMENTO_DM` («Tutti i livelli fatti! Prova a completare tutte le stelle e i livelli
+    segreti per ottenere la dark matter.»);
   - **dark matter** (`.game.dm`): in più tutte le stelle (ogni tavola con `stella` ha tutte le sue soluzioni) e tutte le tavole
     del Segreto. Fondo viola-blu-magenta animato (nebulose che ruotano piano, riflesso che passa, stelline), cornice e angoli
-    dorati come le copertine dei libri, scritta dorata e **senza descrizione**; con «movimento ridotto» sta ferma.
+    dorati come le copertine dei libri, titolo dorato e, al posto della descrizione, «Completato al 100%» in maiuscoletto tra due
+    ghirigori dorati (`FIORITURA`, uno specchiato; niente simbolo sotto il titolo); con «movimento ridotto» sta ferma.
   - **Se si aggiungono livelli spariscono da soli:** si ricalcola dalle tavole di `tavole.js` di quel momento (tavola nuova, area
     nuova, una soluzione in più per una stella, tavola modificata la cui vecchia linea non regge più: il motore la ricontrolla come fa
     la pagina). Una tavola nuova nel Segreto toglie solo la dark matter, una nei livelli normali toglie anche l'oro. Non serve toccare
