@@ -559,6 +559,20 @@ mine; font Bricolage Grotesque e Figtree.
   del browser spostato: lancio, ricaricamento, ogni tipo di sfida finito dall'interfaccia, consegne sbagliate, mina,
   resa, calendario, mezzanotte a partita aperta).
 
+### GRAVITÀ (prototipo, non ancora nella home) → `giochi/gravita/`
+
+Gioco da soli (dossier di Simo): il percorso non si cambia, si cambia la direzione in cui il mondo tira il personaggio e i blocchi.
+**Non è ancora in `giochi.js`**: si apre solo dall'indirizzo `giochi/gravita/` finché non c'è una fetta di livelli abbastanza grande
+(poi: voce in `giochi.js` con `dati: ['gds-gravita']`, `extra` motore e livelli, test in `prove/pulizia.test.js`).
+- **Regole scelte da Simo:** il passo lungo l'asse della gravità non esiste (sarebbe sempre nullo); in compenso c'è il **gradino**
+  (un passo perpendicolare contro un ostacolo alto una cella: ci si arrampica in un'azione); si vince solo **fermi** sull'uscita.
+- **`motore.js`** (`self.GR`): griglia discreta, assestamento a «bordo d'attacco» (l'ordine dei blocchi non conta), azioni `m:dir` e `g:dir`.
+- **`livelli.js`** (`GRAVITA_CAPITOLI`, `GRAVITA_LIVELLI`, mappe ASCII): un livello nuovo va scelto col solver, perché cambiare gravità
+  è molto potente (un corridoio si fa in 1 azione): `node strumenti/gravita.js` stampa minimo e numero di modi (1 = soluzione unica).
+- **Dati:** `gds-gravita` (dove eri rimasto) e `gds-gravita-storico` (record per livello, con la firma della mappa; resta sempre).
+- **Prove:** `node prove/gravita.test.js` (motore contro un riferimento scritto a parte e BFS indipendente);
+  `prove/gravita.pagina.test.js` nel browser (serve `python3 -m http.server 8765`).
+
 ### Traccia → `giochi/traccia/`
 
 Gioco da soli alla The Witness (chiesto da Simo per usare l'app anche quando si è da soli): si traccia col dito una linea dal

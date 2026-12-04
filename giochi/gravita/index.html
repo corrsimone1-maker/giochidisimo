@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141C2F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Giochi">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../icone/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="../../icone/apple-touch-icon.png?v=3">
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="../../comune/app.css">
+<script src="../../giochi.js"></script>
+<script src="../../comune/pulizia.js"></script>
+<title>Gravità</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* GRAVITÀ. Blu notte e antracite per lo sfondo, avorio per pareti e griglia, rosso corallo per quello che si
+   tocca o segnala (personaggio, blocchi mobili, direzione della gravità). Le forme dicono quello che dicono i
+   colori: cerchio = personaggio, quadrato tratteggiato = blocco mobile, anello = uscita. */
+:root{
+  --notte:#141C2F; --notte-2:#1B2540; --pav:#1F2A47; --griglia:rgba(234,223,198,.08);
+  --avorio:#EADFC6; --avorio-2:#B9AE95; --corallo:#F0654F; --corallo-2:#FF8A78;
+  --testo:#ECE7DC; --tenue:#97A3BA; --oro:#D8A84A; --riga:rgba(234,223,198,.14);
+  --display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif;
+  --ui:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--notte);color:var(--testo);font-family:var(--ui);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 55% at 50% 38%,#1A2542 0%,var(--notte) 70%);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.schermo{flex:1;min-height:0;display:flex;flex-direction:column}
+.schermo[hidden]{display:none}
+.top{flex:none;display:flex;align-items:center;gap:8px;padding:8px 16px 4px;min-height:48px}
+.back{flex:none;border:0;background:none;padding:8px 0;color:var(--oro);font-weight:700;font-size:15px;text-decoration:none}
+.tit{flex:1;min-width:0;text-align:center;font-family:var(--display);font-weight:800;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tit small{display:block;font-family:var(--ui);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
+.linkbtn{flex:none;border:0;background:none;padding:8px 0;color:var(--tenue);font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-width:48px;text-align:right}
+.linkbtn.armato{color:var(--corallo-2)}
+
+/* HUB */
+.scorri{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.colonna{max-width:460px;margin:0 auto;padding:6px 16px 28px}
+.marca{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.marca svg{width:62px;height:62px;flex:none}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
+.lede{margin:5px 0 0;color:var(--tenue);font-size:14.5px;line-height:1.35}
+.cap{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px}
+.cap b{font-family:var(--display);font-size:20px;font-weight:800;color:var(--corallo-2)}
+.cap span{font-size:14.5px;color:var(--tenue)}
+.cap h2{margin:0;font-family:var(--display);font-size:19px;font-weight:800}
+.griglia{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.liv{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;border:1px solid var(--riga);border-radius:14px;background:rgba(27,37,64,.8);text-align:left;cursor:pointer}
+.liv svg{display:block;width:100%;height:78px}
+.liv .n{font-family:var(--display);font-weight:800;font-size:15px}
+.liv .nm{font-size:12px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.liv .ok{position:absolute;top:8px;right:9px;font-size:12px;font-weight:800;color:var(--corallo-2)}
+.liv.fatto{border-color:rgba(240,101,79,.55)}
+.liv.chiuso{opacity:.38;cursor:default}
+.liv.chiuso .nm::before{content:'🔒 '}
+
+/* GIOCO */
+.stato{flex:none;min-height:34px;padding:0 20px;text-align:center;font-size:14px;line-height:1.3;color:var(--tenue);display:flex;align-items:center;justify-content:center}
+.stanza{flex:1;min-height:0;padding:4px 16px;display:flex}
+.stanza svg{width:100%;height:100%;display:block;overflow:visible}
+.pav{fill:var(--pav);stroke:var(--griglia);stroke-width:.02}
+.muro{fill:var(--avorio)}
+.fissoX{stroke:var(--notte);stroke-width:.07;stroke-linecap:round;opacity:.7}
+.el{transition:transform .075s linear}
+.ante{fill:none;stroke:var(--avorio);stroke-width:.07}
+.ante2{fill:var(--avorio);opacity:.9;transition:fill .2s}
+.esce.vinta .ante2{fill:var(--corallo)}
+.blocco .corpo{fill:var(--notte);stroke:var(--corallo);stroke-width:.07}
+.blocco .tratti{stroke:var(--corallo);stroke-width:.05;stroke-linecap:round;opacity:.8}
+.gp .corpo{fill:var(--corallo)}
+.gp .occhio{fill:var(--notte)}
+.grav{stroke:var(--corallo);stroke-width:.1;stroke-linecap:round;opacity:.9}
+.gravf{fill:none;stroke:var(--corallo);stroke-width:.1;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 18px}
+.conta{font-size:13.5px;font-weight:700;color:var(--tenue)}
+.conta b{color:var(--testo);font-family:var(--display);font-size:16px}
+.annulla{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.9);padding:9px 16px;font-weight:700;font-size:14px}
+.annulla:disabled{opacity:.35}
+.comandi{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 20px 16px}
+.blocchi{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lab{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue)}
+.pad{--b:min(58px,calc((100vw - 84px) / 6));display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:repeat(3,var(--b));gap:6px}
+.pad button{display:grid;place-items:center;border:1px solid var(--riga);border-radius:16px;background:rgba(27,37,64,.95);color:var(--avorio);cursor:pointer;padding:0}
+.pad button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pad button:active{background:#26335A}
+.pad .su{grid-area:1/2}.pad .sx{grid-area:2/1}.pad .dx{grid-area:2/3}.pad .giu{grid-area:3/2}
+.pad .centro{grid-area:2/2;border:0;background:none}
+#padGrav button{border-color:rgba(240,101,79,.35)}
+#padGrav button.attiva{background:var(--corallo);border-color:var(--corallo);color:var(--notte)}
+#padPasso button.spento{opacity:.28}
+@media (max-height:700px){.pad{--b:min(48px,calc((100vw - 84px) / 6))}}
+
+/* Risolto */
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,14,26,.72);padding:24px;z-index:10}
+.overlay[hidden]{display:none}
+.riquadro{width:100%;max-width:340px;border:1px solid var(--riga);border-radius:22px;background:var(--notte-2);padding:22px 20px 18px;text-align:center}
+.riquadro h3{margin:0 0 4px;font-family:var(--display);font-size:26px;font-weight:800}
+.riquadro p{margin:0 0 16px;color:var(--tenue);font-size:15px;line-height:1.4}
+.riquadro p b{color:var(--testo)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:16px;margin-top:8px;background:var(--corallo);color:var(--notte);cursor:pointer}
+.btn.sec{background:transparent;border:1px solid var(--riga);color:var(--testo);font-weight:700}
+
+@media (prefers-reduced-motion:reduce){.el{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ELENCO DEI LIVELLI -->
+  <section class="schermo" id="hub">
+    <header class="top">
+      <a class="back" href="../../">‹ Giochi</a>
+      <div class="tit"></div>
+      <button class="linkbtn" id="reset" type="button">Reset</button>
+    </header>
+    <div class="scorri">
+      <div class="colonna">
+        <div class="marca">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="14" fill="#1B2540" stroke="rgba(234,223,198,.2)"/>
+            <circle cx="32" cy="22" r="9" fill="#F0654F"/><path d="M32 40v14M25 48l7 7 7-7" fill="none" stroke="#EADFC6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><h1>Gravità</h1><p class="lede">Non cambi il percorso: cambi la direzione in cui il mondo tira.</p></div>
+        </div>
+        <div id="capitoli"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVELLO -->
+  <section class="schermo" id="gioco" hidden>
+    <header class="top">
+      <button class="back" id="esci" type="button">‹ Livelli</button>
+      <div class="tit" id="titolo"></div>
+      <button class="linkbtn" id="ricomincia" type="button">Ricomincia</button>
+    </header>
+    <div class="stato" id="stato"></div>
+    <div class="stanza" id="stanza"></div>
+    <div class="barra">
+      <button class="annulla" id="annulla" type="button" aria-label="Annulla l’ultima azione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annulla</button>
+      <div class="conta" id="conta"></div>
+    </div>
+    <div class="comandi">
+      <div class="blocchi"><div class="lab">Passo</div><div class="pad" id="padPasso"></div></div>
+      <div class="blocchi"><div class="lab">Gravità</div><div class="pad" id="padGrav"></div></div>
+    </div>
+  </section>
+
+  <!-- RISOLTO -->
+  <div class="overlay velo" id="fine" hidden>
+    <div class="riquadro">
+      <h3>Risolto</h3>
+      <p id="fineTesto"></p>
+      <button class="btn" id="avanti" type="button">Livello successivo</button>
+      <button class="btn sec" id="rigioca" type="button">Rigioca</button>
+      <button class="btn sec" id="elenco" type="button">Tutti i livelli</button>
+    </div>
+  </div>
+</div>
+
+<script src="motore.js"></script>
+<script src="livelli.js"></script>
+<script>
+'use strict';
+/* Dati sul telefono (prefisso gds-, mai localStorage.clear):
+   gds-gravita          { liv, az }   il livello aperto e le azioni fatte finora (si pulisce dopo 7 giorni)
+   gds-gravita-storico  { v: 1, t: { idLivello: { m, f } } }   m = meno azioni con cui è stato risolto, f = firma
+                        della mappa: se un livello cambia, il record vecchio non vale più. Resta sempre. */
+const K_ST = 'gds-gravita-storico', K_UI = 'gds-gravita';
+const $ = id => document.getElementById(id);
+const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const LIV = self.GRAVITA_LIVELLI, CAP = self.GRAVITA_CAPITOLI;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TICK = 75;
+const attesa = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, attr, padre) => { const e = document.createElementNS(SVGNS, tag); for (const k in attr) e.setAttribute(k, attr[k]); if (padre) padre.appendChild(e); return e; };
+
+/* ---------- progressi ---------- */
+const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const firma = def => fnv(def.mappa.join('/') + '|' + (def.gravita || 'giu'));
+function storico() { const s = leggi(K_ST); return s && s.v === 1 && s.t ? s : { v: 1, t: {} }; }
+function record(def) { const e = storico().t[def.id]; return e && e.f === firma(def) ? e.m : null; }
+function salvaRecord(def, n) {
+  const s = storico(), prima = record(def);
+  if (prima == null || n < prima) { s.t[def.id] = { m: n, f: firma(def) }; scrivi(K_ST, s); return true; }
+  return false;
+}
+const indice = id => LIV.findIndex(l => l.id === id);
+const aperto = i => i === 0 || record(LIV[i - 1]) != null;
+
+/* ---------- disegno ---------- */
+const FR = { sx: 'M15 5 8 12l7 7', dx: 'M9 5l7 7-7 7', su: 'M5 15l7-7 7 7', giu: 'M5 9l7 7 7-7' };
+const freccia = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + FR[d] + '"/></svg>';
+const NOMI = { sx: 'sinistra', dx: 'destra', su: 'su', giu: 'giù' };
+
+function miniatura(def) {
+  const { L } = GR.carica(def);
+  let s = '<svg viewBox="-.2 -.2 ' + (L.w + .4) + ' ' + (L.h + .4) + '" aria-hidden="true" preserveAspectRatio="xMidYMid meet">';
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.muro[y * L.w + x]) s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="#EADFC6" opacity=".85"/>';
+  s += '<circle cx="' + (L.exit[0] + .5) + '" cy="' + (L.exit[1] + .5) + '" r=".36" fill="none" stroke="#EADFC6" stroke-width=".16"/>';
+  s += '<circle cx="' + (L.start[0] + .5) + '" cy="' + (L.start[1] + .5) + '" r=".4" fill="#F0654F"/></svg>';
+  return s;
+}
+
+function disegnaHub() {
+  const box = $('capitoli'); box.textContent = '';
+  CAP.forEach(c => {
+    const h = document.createElement('div'); h.className = 'cap';
+    h.innerHTML = '<b>' + c.sigla + '</b><h2>' + c.nome + '</h2><span>' + (c.idea || '') + '</span>';
+    box.appendChild(h);
+    const g = document.createElement('div'); g.className = 'griglia'; box.appendChild(g);
+    LIV.forEach((def, i) => {
+      if (def.capitolo !== c.id) return;
+      const m = record(def), ap = aperto(i);
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'liv' + (m != null ? ' fatto' : '') + (ap ? '' : ' chiuso');
+      b.dataset.id = def.id; b.disabled = !ap;
+      b.innerHTML = miniatura(def) + '<div class="n">' + (i + 1) + '</div><div class="nm">' + def.nome + '</div>' + (m != null ? '<div class="ok">✓ ' + m + '</div>' : '');
+      b.addEventListener('click', () => { location.hash = def.id; });
+      g.appendChild(b);
+    });
+  });
+}
+
+/* ---------- partita ---------- */
+let G = null;   // { def, i, L, S, storia: [stati], az: [azioni], occ, vinto, svg, giocatore, blocchi: [g], ... }
+
+function costruisci() {
+  const { L } = G, box = $('stanza'); box.textContent = '';
+  const m = .5;
+  const svg = el('svg', { viewBox: (-m) + ' ' + (-m) + ' ' + (L.w + 2 * m) + ' ' + (L.h + 2 * m), preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': 'Stanza' });
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    if (!L.muro[y * L.w + x]) el('rect', { class: 'pav', x, y, width: 1, height: 1 }, svg);
+  }
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    if (!L.muro[y * L.w + x]) continue;
+    el('rect', { class: 'muro', x: x + .03, y: y + .03, width: .94, height: .94, rx: .1 }, svg);
+    if (L.fisso[y * L.w + x]) { el('path', { class: 'fissoX', d: 'M' + (x + .3) + ' ' + (y + .3) + 'l.4 .4M' + (x + .7) + ' ' + (y + .3) + 'l-.4 .4' }, svg); }
+  }
+  const uscita = el('g', { class: 'esce' }, svg);
+  el('circle', { class: 'ante', cx: L.exit[0] + .5, cy: L.exit[1] + .5, r: .34 }, uscita);
+  el('circle', { class: 'ante2', cx: L.exit[0] + .5, cy: L.exit[1] + .5, r: .15 }, uscita);
+  G.uscita = uscita;
+  G.grav = el('g', {}, svg);
+  G.blocchi = G.S.b.map(() => {
+    const g = el('g', { class: 'el blocco' }, svg);
+    el('rect', { class: 'corpo', x: .17, y: .17, width: .66, height: .66, rx: .09 }, g);
+    el('path', { class: 'tratti', d: 'M.3 .5h.4M.5 .3v.4' }, g);
+    return g;
+  });
+  const gp = el('g', { class: 'el gp' }, svg);
+  el('circle', { class: 'corpo', cx: .5, cy: .5, r: .34 }, gp);
+  G.occhi = [el('circle', { class: 'occhio', r: .06 }, gp), el('circle', { class: 'occhio', r: .06 }, gp)];
+  G.giocatore = gp;
+  box.appendChild(svg); G.svg = svg;
+}
+
+const mv = (g, x, y) => { g.style.transform = 'translate(' + x + 'px,' + y + 'px)'; };
+
+function indicatoreGravita(d) {
+  const { L } = G, g = G.grav; g.textContent = '';
+  const o = .22, w = L.w, h = L.h, L2 = Math.min(w, h) * .18;
+  const cx = w / 2, cy = h / 2;
+  if (d === 'giu') { el('path', { class: 'grav', d: 'M' + (cx - 1.1) + ' ' + (h + o) + 'H' + (cx + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (cx - .3) + ' ' + (h + o + .32) + 'l.3 .3 .3 -.3' }, g); }
+  if (d === 'su') { el('path', { class: 'grav', d: 'M' + (cx - 1.1) + ' ' + (-o) + 'H' + (cx + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (cx - .3) + ' ' + (-o - .32) + 'l.3 -.3 .3 .3' }, g); }
+  if (d === 'sx') { el('path', { class: 'grav', d: 'M' + (-o) + ' ' + (cy - 1.1) + 'V' + (cy + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (-o - .32) + ' ' + (cy - .3) + 'l-.3 .3 .3 .3' }, g); }
+  if (d === 'dx') { el('path', { class: 'grav', d: 'M' + (w + o) + ' ' + (cy - 1.1) + 'V' + (cy + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (w + o + .32) + ' ' + (cy - .3) + 'l.3 .3 -.3 .3' }, g); }
+}
+
+function mostra(S) {
+  mv(G.giocatore, S.p[0], S.p[1]);
+  S.b.forEach((q, i) => mv(G.blocchi[i], q[0], q[1]));
+  // il personaggio guarda dalla parte in cui cade
+  const [gx, gy] = GR.DIR[S.g], px = -gy, py = gx;
+  G.occhi.forEach((o, i) => { const s = i ? 1 : -1; o.setAttribute('cx', .5 + gx * .11 + px * .12 * s); o.setAttribute('cy', .5 + gy * .11 + py * .12 * s); });
+  if (G.gravMostrata !== S.g) { indicatoreGravita(S.g); G.gravMostrata = S.g; }
+  document.querySelectorAll('#padGrav button').forEach(b => b.classList.toggle('attiva', b.dataset.d === S.g));
+  document.querySelectorAll('#padPasso button[data-d]').forEach(b => b.classList.toggle('spento', GR.asse(b.dataset.d) === GR.asse(S.g)));
+}
+
+function aggiornaConta() {
+  const r = record(G.def);
+  $('conta').innerHTML = '<b>' + G.az.length + '</b> ' + (G.az.length === 1 ? 'azione' : 'azioni') + (r != null ? ' · record <b>' + r + '</b>' : '');
+  $('annulla').disabled = !G.storia.length || G.occ;
+  G.uscita.classList.toggle('vinta', G.vinto);
+}
+
+function salvaUi() { scrivi(K_UI, { liv: G.def.id, az: G.vinto ? [] : G.az }); }
+
+function apri(id) {
+  const i = indice(id);
+  if (i < 0 || !aperto(i)) { location.hash = ''; return; }
+  const def = LIV[i], { L, S } = GR.carica(def);
+  G = { def, i, L, S: GR.assesta(L, S).S, storia: [], az: [], occ: false, vinto: false, gravMostrata: null };
+  $('hub').hidden = true; $('gioco').hidden = false; $('fine').hidden = true;
+  if (window.gdsAppare) gdsAppare($('gioco'));
+  $('titolo').innerHTML = def.nome + '<small>Livello ' + (i + 1) + '</small>';
+  $('stato').textContent = def.nota || '';
+  costruisci();
+  // riprende le azioni già fatte (si controlla che siano ancora valide)
+  const u = leggi(K_UI);
+  if (u && u.liv === id && Array.isArray(u.az)) {
+    for (const a of u.az) { const r = GR.applica(G.L, G.S, a); if (!r) break; G.storia.push(G.S); G.az.push(a); G.S = r.S; }
+  }
+  G.vinto = GR.vinto(G.L, G.S);
+  mostra(G.S); aggiornaConta(); salvaUi();
+  // la prima apertura non anima: i pezzi stanno già al loro posto
+  G.giocatore.style.transition = 'none'; G.blocchi.forEach(b => b.style.transition = 'none');
+  requestAnimationFrame(() => requestAnimationFrame(() => { G.giocatore.style.transition = ''; G.blocchi.forEach(b => b.style.transition = ''); }));
+  if (G.vinto) fine(false);
+}
+
+function urto(az) {
+  const d = az.slice(2), [dx, dy] = GR.DIR[d], p = G.S.p;
+  if (ridotto || !G.giocatore.animate) return;
+  G.giocatore.animate([{ transform: 'translate(' + p[0] + 'px,' + p[1] + 'px)' }, { transform: 'translate(' + (p[0] + dx * .14) + 'px,' + (p[1] + dy * .14) + 'px)' }, { transform: 'translate(' + p[0] + 'px,' + p[1] + 'px)' }], { duration: 160, easing: 'ease-out' });
+}
+
+async function agisci(az) {
+  if (!G || G.occ || G.vinto) return;
+  const r = GR.applica(G.L, G.S, az);
+  if (!r) { if (az[0] === 'm' && GR.asse(az.slice(2)) !== GR.asse(G.S.g)) urto(az); return; }
+  G.occ = true;
+  G.storia.push(G.S); G.az.push(az);
+  const mia = G;
+  for (const p of r.passi) { mostra(p); if (!ridotto) await attesa(TICK); if (G !== mia) return; }
+  G.S = r.S; mostra(G.S);
+  G.vinto = GR.vinto(G.L, G.S);
+  G.occ = false;
+  aggiornaConta(); salvaUi();
+  if (G.vinto) { await attesa(ridotto ? 0 : 260); if (G === mia) fine(true); }
+}
+
+function annulla() {
+  if (!G || G.occ || !G.storia.length) return;
+  G.S = G.storia.pop(); G.az.pop(); G.vinto = false;
+  mostra(G.S); aggiornaConta(); salvaUi();
+}
+
+function ricomincia() {
+  if (!G || G.occ) return;
+  G.storia = []; G.az = []; G.vinto = false;
+  const { L, S } = GR.carica(G.def); G.S = GR.assesta(L, S).S;
+  $('fine').hidden = true;
+  mostra(G.S); aggiornaConta(); salvaUi();
+}
+
+function fine(nuovo) {
+  const n = G.az.length;
+  const migliore = nuovo ? salvaRecord(G.def, n) : false;
+  const rec = record(G.def);
+  $('fineTesto').innerHTML = 'In <b>' + n + '</b> ' + (n === 1 ? 'azione' : 'azioni') + '.' + (migliore && rec === n ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
+  const ultimo = G.i >= LIV.length - 1;
+  $('avanti').hidden = ultimo;
+  $('fine').hidden = false;
+  salvaUi(); aggiornaConta();
+}
+
+/* ---------- comandi ---------- */
+function costruisciPad() {
+  const mk = (box, tipo) => {
+    box.textContent = '';
+    ['su', 'sx', 'dx', 'giu'].forEach(d => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = d; b.dataset.d = d;
+      b.setAttribute('aria-label', (tipo === 'm' ? 'Passo a ' : 'Gravità verso ') + NOMI[d]);
+      b.innerHTML = freccia(d);
+      b.addEventListener('click', () => agisci(tipo + ':' + d));
+      box.appendChild(b);
+    });
+    const c = document.createElement('div'); c.className = 'centro'; box.appendChild(c);
+  };
+  mk($('padPasso'), 'm'); mk($('padGrav'), 'g');
+}
+const TASTI = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu' };
+document.addEventListener('keydown', e => {
+  if ($('gioco').hidden) return;
+  if (TASTI[e.key]) { e.preventDefault(); agisci((e.shiftKey ? 'g:' : 'm:') + TASTI[e.key]); }
+  else if (e.key === 'z' || e.key === 'Z') annulla();
+});
+$('annulla').addEventListener('click', annulla);
+$('esci').addEventListener('click', () => { location.hash = ''; });
+$('elenco').addEventListener('click', () => { location.hash = ''; });
+$('rigioca').addEventListener('click', ricomincia);
+$('avanti').addEventListener('click', () => { location.hash = LIV[G.i + 1].id; });
+
+/* due tocchi entro 3 secondi, come il Reset di tutta l'app */
+function dueTocchi(btn, testo, fa, serve) {
+  let t = null;
+  btn.addEventListener('click', () => {
+    if (serve && !serve()) { fa(); return; }
+    if (!btn.classList.contains('armato')) {
+      btn.classList.add('armato'); btn.textContent = 'Sicuro?';
+      clearTimeout(t); t = setTimeout(() => { btn.classList.remove('armato'); btn.textContent = testo; }, 3000); return;
+    }
+    clearTimeout(t); btn.classList.remove('armato'); btn.textContent = testo; fa();
+  });
+}
+dueTocchi($('reset'), 'Reset', () => { try { localStorage.removeItem(K_ST); localStorage.removeItem(K_UI); } catch (e) {} disegnaHub(); });
+dueTocchi($('ricomincia'), 'Ricomincia', ricomincia, () => G && G.az.length >= 5);   // con poche azioni ricomincia subito: c'è Annulla
+
+/* ---------- navigazione: #idLivello apre il livello, niente # l'elenco ---------- */
+function rotta() {
+  const id = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (id) apri(id);
+  else { G = null; $('gioco').hidden = true; $('fine').hidden = true; $('hub').hidden = false; disegnaHub(); if (window.gdsAppare) gdsAppare($('hub')); }
+}
+costruisciPad();
+addEventListener('hashchange', rotta);
+addEventListener('pageshow', e => { if (e.persisted) rotta(); });
+rotta();
+</script>
+<script src="../../comune/app.js"></script>
+</body>
+</html>
