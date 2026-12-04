@@ -51,7 +51,7 @@ a ogni modifica pubblicata** (nello stesso commit; è partito dal numero dei com
 Categorie in `giochi.js`:
 - `carte` (Dichiarare, Pegno, Tresette, Conta Monete);
 - `contapunti` (con `diretto: true`: la carta della home apre subito il gioco);
-- `giochi` (Impostore, Lupus, Perudo, Hex ad Aste, Claude Machine, MENTAL, ALIBI, Traccia);
+- `giochi` (Impostore, Lupus, Perudo, Hex ad Aste, Claude Machine, MENTAL, ALIBI, Traccia, GRAVITÀ);
 - `altro` (Poker, 7 Wonders, Chi inizia, In fronte; ha `unita: ['app/gioco','app/giochi']`, quindi la carta dice «n app/giochi»).
 - `expansions` (Secret Hitler: Dossier, Camel Up: Economics, Nome in Codice: Double Agents, 7 Wonders: Secret Societies; carta «Expansions» con il fascicolo «Riservato», `unita: ['espansione','espansioni']`).
 
@@ -200,7 +200,7 @@ precedente; serve a volpe, domatore e cavaliere). Opzione «Di chi muore si scop
      7 Wonders rosa aranciato color tramonto `#FF8A70`, Chi inizia blu `#3A78E0`, In fronte argento `#C3CAD5`,
      Dossier turchese acceso `#08E8DE`, Hex ad Aste blu elettrico `#006BFF`, Camel Up: Economics sabbia calda `#C8A273`,
      Nome in Codice: Double Agents verde acido `#B7E449`, 7 Wonders: Secret Societies porpora `#9B4DDB`, Claude Machine arancione Claude `#D97757`,
-     ALIBI giallo evidenziatore `#F2D21B`, MENTAL verde menta `#3DDCA0`, Traccia crema della linea `#FFE9BD`);
+     ALIBI giallo evidenziatore `#F2D21B`, MENTAL verde menta `#3DDCA0`, Traccia crema della linea `#FFE9BD`, GRAVITÀ azzurro cielo `#4FC3F7`);
    - `filo` (facoltativo): un filo sottile sul lato interno della striscia, per i colori troppo scuri sul fondo;
    - `extra` se la pagina carica altri file, così funzionano anche offline;
    - `dati` con tutte le chiavi che il gioco salva sul telefono (nomi, squadre, impostazioni, partita), tranne gli
@@ -245,6 +245,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-mental-partite` (tavole a metà di MENTAL, per data, e allenamenti `data|prova`), `gds-mental-storico` (l'esito ufficiale di ogni giorno giocato, con le consegne sbagliate: è «Le mie sfide»);
   - `gds-mental-visto` (il giorno di Roma in cui è stata aperta la sfida di MENTAL, la scrive la pagina di MENTAL e la legge la home per il bordino; sta solo lì, non in `dati`);
   - `gds-traccia` (dove eri rimasto: `area`, `idx` per area), `gds-traccia-storico` (`{ v: 1, t: { idTavola: ['RRUL…'] }, logo }`: le soluzioni trovate come direzioni, cioè i progressi e le stelle);
+  - `gds-gravita` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di azioni e firma della mappa);
   - `gds-traccia-sigillo` (`{ h, l }`: ultimo livello di «completato» calcolato dalla home, `l` = 0/1/2, e l'impronta `h` di storico e tavole con cui è stato calcolato; serve a non far lampeggiare il rettangolo, si può cancellare senza danni);
   - `giochidisimo:7wonders` e `giochidisimo:7wonders:storico`;
   - poker, con il vecchio prefisso `fiches:` (vedi la sezione Poker);
@@ -299,7 +300,7 @@ nomi, squadre, impostazioni e partite di un gioco che non usa vanno via.
   di tutti i giochi, compresi nome e tavoli del poker.
 - **Restano sempre:**
   - gli storici (`giochidisimo:7wonders:storico`, `gds-dossier-storico`, che serve a bilanciare gli indizi, `gds-camelup-storico`,
-    `gds-codenames-storico`, `gds-societa-storico`, `gds-alibi-storico`, `gds-mental-storico`, `gds-traccia-storico`, cioè i progressi di Traccia,
+    `gds-codenames-storico`, `gds-societa-storico`, `gds-alibi-storico`, `gds-mental-storico`, `gds-traccia-storico`, cioè i progressi di Traccia, `gds-gravita-storico`, i record di GRAVITÀ,
     `gds-mental-visto` e `gds-traccia-sigillo`, due segni che la home ricalcola da sola);
   - `fiches:device`;
   - tutto ciò che non è elencato. Sullo stesso indirizzo `corrsimone1-maker.github.io` ci sono anche altri siti di
@@ -559,11 +560,11 @@ mine; font Bricolage Grotesque e Figtree.
   del browser spostato: lancio, ricaricamento, ogni tipo di sfida finito dall'interfaccia, consegne sbagliate, mina,
   resa, calendario, mezzanotte a partita aperta).
 
-### GRAVITÀ (prototipo, non ancora nella home) → `giochi/gravita/`
+### GRAVITÀ (beta) → `giochi/gravita/`
 
 Gioco da soli (dossier di Simo): il percorso non si cambia, si cambia la direzione in cui il mondo tira il personaggio e i blocchi.
-**Non è ancora in `giochi.js`**: si apre solo dall'indirizzo `giochi/gravita/` finché non c'è una fetta di livelli abbastanza grande
-(poi: voce in `giochi.js` con `dati: ['gds-gravita']`, `extra` motore e livelli, test in `prove/pulizia.test.js`).
+**In beta, ma nella home** (su richiesta di Simo, per provarlo più facilmente): in `giochi.js` la descrizione comincia con «BETA ·»
+e nella pagina c'è l'etichetta «beta» accanto al titolo; si tolgono quando Simo dice che è finito.
 - **Regole scelte da Simo:** il passo lungo l'asse della gravità non esiste (sarebbe sempre nullo); in compenso c'è il **gradino**
   (un passo perpendicolare contro un ostacolo alto una cella: ci si arrampica in un'azione); si vince solo **fermi** sull'uscita.
 - **`motore.js`** (`self.GR`): griglia discreta, assestamento a «bordo d'attacco» (l'ordine dei blocchi non conta), azioni `m:dir` e `g:dir`.

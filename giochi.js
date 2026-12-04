@@ -32,7 +32,7 @@
    ===================================================================== */
 self.GIOCHI = {
   categorie: [
-    { id: 'giochi', nome: 'Giochi', descrizione: 'MENTAL, Claude\u00A0Machine, Impostore, Lupus, Traccia, Perudo, ALIBI e Hex ad Aste', simbolo: 'maschera' },
+    { id: 'giochi', nome: 'Giochi', descrizione: 'MENTAL, Claude\u00A0Machine, Impostore, Lupus, Traccia, GRAVITÀ, Perudo, ALIBI e Hex ad Aste', simbolo: 'maschera' },
     { id: 'expansions', nome: 'Expansions', descrizione: 'Espansioni nostre per i giochi da tavolo che abbiamo già', simbolo: 'fascicolo', unita: ['espansione', 'espansioni'] },
     { id: 'carte', nome: 'Carte', descrizione: 'Segnapunti e monete per le serate a carte', simbolo: 'carte' },
     { id: 'altro', nome: 'Altro', descrizione: 'Poker, giochi da tavolo, chi inizia e la scritta in fronte', simbolo: 'dado', unita: ['app/gioco', 'app/giochi'] },
@@ -46,6 +46,7 @@ self.GIOCHI = {
     { categoria: 'giochi', nome: 'Impostore', descrizione: 'Parola, domanda o luogo segreto: tutti lo sanno, tranne uno', link: 'giochi/impostore/', colore: '#000000', filo: '#FFFFFF', extra: ['giochi/impostore/parole.js', 'giochi/impostore/numeri.js', 'giochi/impostore/luoghi.js'], dati: ['gds-impostore-v2', 'gds-giocatori'] },
     { categoria: 'giochi', nome: 'Lupus', descrizione: 'Ruoli segreti; narra una persona oppure il telefono, con la voce', link: 'giochi/lupus/', colore: '#1F2E8C', extra: ['giochi/lupus/ruoli.js', 'giochi/lupus/motore.js'], dati: ['gds-lupus', 'gds-lupus-partita', 'gds-giocatori'] },
     { categoria: 'giochi', nome: 'Traccia', descrizione: 'Una linea dal cerchio all’uscita: tredici aree con la loro regola, anche su sfera, toro, Möbius, Klein, RP² e bitoro', link: 'giochi/traccia/', colore: '#FFE9BD', extra: ['giochi/traccia/motore.js', 'giochi/traccia/tavole.js', 'giochi/traccia/vista3d.js', 'giochi/traccia/progressi.js', 'giochi/traccia/darkmatter.js'], dati: ['gds-traccia'] },
+    { categoria: 'giochi', nome: 'GRAVITÀ', descrizione: 'BETA · Non cambi la strada: cambi la direzione in cui il mondo tira. Per ora sei livelli', link: 'giochi/gravita/', colore: '#4FC3F7', extra: ['giochi/gravita/motore.js', 'giochi/gravita/livelli.js'], dati: ['gds-gravita'] },
     { categoria: 'giochi', nome: 'Perudo', descrizione: 'I tuoi dadi sotto il bicchiere, quando quelli veri non bastano', link: 'giochi/perudo/', colore: '#E0249A', dati: ['gds-perudo'] },
     { categoria: 'giochi', nome: 'ALIBI', descrizione: 'Un delitto, una pianta, un quarto d’ora alla volta: trova chi non può essere dove dice', link: 'giochi/alibi/', colore: '#F2D21B', extra: ['giochi/alibi/motore.js'], dati: ['gds-alibi', 'gds-alibi-partita', 'gds-giocatori'] },
     { categoria: 'giochi', nome: 'Hex ad Aste', descrizione: 'Hex con le carte vere: chi vince l’asta mette la pedina', link: 'giochi/hex/', colore: '#006BFF', dati: ['gds-hex', 'gds-hex-partita'] },
