@@ -562,17 +562,38 @@ mine; font Bricolage Grotesque e Figtree.
 
 ### GRAVITÀ (beta) → `giochi/gravita/`
 
-Gioco da soli (dossier di Simo): il percorso non si cambia, si cambia la direzione in cui il mondo tira il personaggio e i blocchi.
-**In beta, ma nella home** (su richiesta di Simo, per provarlo più facilmente): in `giochi.js` la descrizione comincia con «BETA ·»
-e nella pagina c'è l'etichetta «beta» accanto al titolo; si tolgono quando Simo dice che è finito.
-- **Regole scelte da Simo:** il passo lungo l'asse della gravità non esiste (sarebbe sempre nullo); in compenso c'è il **gradino**
-  (un passo perpendicolare contro un ostacolo alto una cella: ci si arrampica in un'azione); si vince solo **fermi** sull'uscita.
-- **`motore.js`** (`self.GR`): griglia discreta, assestamento a «bordo d'attacco» (l'ordine dei blocchi non conta), azioni `m:dir` e `g:dir`.
-- **`livelli.js`** (`GRAVITA_CAPITOLI`, `GRAVITA_LIVELLI`, mappe ASCII): un livello nuovo va scelto col solver, perché cambiare gravità
-  è molto potente (un corridoio si fa in 1 azione): `node strumenti/gravita.js` stampa minimo e numero di modi (1 = soluzione unica).
-- **Dati:** `gds-gravita` (dove eri rimasto) e `gds-gravita-storico` (record per livello, con la firma della mappa; resta sempre).
-- **Prove:** `node prove/gravita.test.js` (motore contro un riferimento scritto a parte e BFS indipendente);
-  `prove/gravita.pagina.test.js` nel browser (serve `python3 -m http.server 8765`).
+Gioco da soli (dossier di Simo), rifatto il 7/12/2026 perché la versione a gradino era «troppo facile: puoi andare ovunque». Ora la
+stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocchi mobili; monete, punte e muri sono fissi nella stanza.
+**In beta, ma nella home**: in `giochi.js` la descrizione comincia con «BETA ·» e nella pagina c'è l'etichetta «beta» accanto al
+titolo; si tolgono solo quando Simo dice che è finito.
+- **Regole:** si cammina di una cella a destra/sinistra **dello schermo** (gratis, senza limite); si **ruota il mondo** di 90° in senso
+  orario o antiorario (costa: ogni livello ha un budget `rotazioni`, oltre il quale la rotazione è rifiutata). Dopo ogni azione tutto
+  ciò che è mobile cade nella gravità. Fuori dalla griglia c'è il **vuoto**: cadendoci (o toccando una punta) si muore e lo stato
+  torna com'era e nel 2D la rotazione non si spende (nel 3D invece la rotazione fatale resta spesa). I blocchi `B` cadono come
+  il personaggio ma non si spingono; fuori mappa sono persi. Si vince **fermi** sull'uscita con tutte le monete.
+- **`motore.js`** (`self.GR`): `carica`, `valida`, `assesta`, `applica(L, S, az)` (`m:+`, `m:-`, `r:+`, `r:-`; `null` se non valida),
+  `vinto`, `chiave`. Mappa: `# X @ E B o S .`; la stanza può essere aperta (fuori = vuoto). Il formato è spiegato in cima al file.
+- **`livelli.js`** (`GRAVITA_CAPITOLI`, `GRAVITA_LIVELLI`): oggi 20 livelli, capitolo I «Il mondo» (13: rotazione, soffitto, vuoto, monete,
+  punte, poi stanze scelte col solver) e II «La materia» (7, coi blocchi). Gli `id` sono le chiavi dei record: non si cambiano.
+  Il budget è il minimo (+1 nei primi livelli). Un livello nuovo si sceglie col solver (`node strumenti/gravita.js` controlla tutti:
+  minimo, quanti modi, se il budget regge; `<id>` stampa la soluzione; `--prova '<json>'` prova una definizione) e col generatore
+  (`node strumenti/gravita-genera.js <rotazioni> [w] [h] [scalate] [seme] [monete] [punte] [blocchi]`, spiegato in cima al file),
+  poi si ritocca a mano per farlo leggere bene.
+- **Pagina** (`index.html`): elenco per capitoli con le miniature; la stanza è un SVG che **ruota davvero** (animazione 380 ms).
+  Comandi: joystick **fluido** nella zona in basso (compare dove si tocca), rotazione con scorrimento orizzontale sulla stanza
+  (a destra = oraria), due dita che ruotano, secondo pollice che tocca la metà destra/sinistra mentre il primo tiene il joystick,
+  tasti tondi ↺/↻, tastiera (frecce o A/D = passi, Q/E = rotazioni, Z = annulla). **Annulla** toglie una rotazione oppure tutta la
+  camminata di fila. **Ricomincia** chiede due tocchi solo con almeno 6 azioni. Record = meno rotazioni, valido finché la mappa
+  (con gravità e budget) non cambia (`firma`).
+- **Dati:** `gds-gravita` (dove eri rimasto: `liv`, `az`) e `gds-gravita-storico` (record per livello, resta sempre).
+- **Demo 3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ; nessun dato salvato):
+  mondo di voxel con sei direzioni di gravità, joystick fluido in basso, scorrimento in alto per ruotare, budget e **vuoto** fuori dal
+  cubo. Due livelli («Il cubo», «Il vuoto», quest'ultimo molto difficile e non provato da una persona). Solver in `strumenti/gravita3d.js`.
+  Nel 2D e nel 3D il riferimento delle prove ruota **davvero** il mondo, così il motore non si controlla con se stesso.
+- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D.
+- **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
+  tutti i livelli); nel browser `prove/gravita.pagina.test.js` e `prove/gravita3d.pagina.test.js` (servono `python3 -m http.server 8765`;
+  risolvono tutti i livelli con tocchi veri; `SCATTI=cartella` salva gli screenshot).
 
 ### Traccia → `giochi/traccia/`
 

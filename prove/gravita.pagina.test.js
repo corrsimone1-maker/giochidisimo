@@ -1,58 +1,158 @@
-// Prova nel browser di GRAVITÀ: ogni livello risolto dall'interfaccia col percorso del solver, ripresa, Ricomincia, tastiera.
+// Prova nel browser di GRAVITÀ: ogni livello risolto dall'interfaccia col percorso del solver, poi i gesti veri
+// (joystick flottante, scorrimento, due dita, secondo pollice), morte nel vuoto e sulle punte, budget, Annulla,
+// ripresa, Ricomincia, record, tastiera, schermate. Con SCATTI=cartella salva gli screenshot.
 // Serve: python3 -m http.server 8765 &   poi: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node prove/gravita.pagina.test.js
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const { risolvi } = require('../strumenti/gravita.js');
-const fs = require('fs'); const self = {}; eval(fs.readFileSync(require('path').join(__dirname, '../giochi/gravita/livelli.js'), 'utf8'));
+const fs = require('fs'), path = require('path');
+const self = {}; eval(fs.readFileSync(path.join(__dirname, '../giochi/gravita/livelli.js'), 'utf8'));
 const LIV = self.GRAVITA_LIVELLI;
-let ko = 0; const v = (n, c, x) => { console.log((c ? 'ok   ' : 'KO   ') + n + (x ? ' → ' + x : '')); if (!c) ko++; };
+const SCATTI = process.env.SCATTI; if (SCATTI) fs.mkdirSync(SCATTI, { recursive: true });
+let ko = 0; const v = (n, c, x) => { console.log((c ? 'ok   ' : 'KO   ') + n + (x != null && x !== '' ? ' → ' + x : '')); if (!c) ko++; };
+const URL = 'http://localhost:8765/giochi/gravita/index.html';
+
 (async () => {
   const browser = await chromium.launch();
-  for (const reduce of [false, true]) {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  for (const ridotto of [false, true]) {
+    const tag = ridotto ? '[ridotto] ' : '';
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: ridotto ? 'reduce' : 'no-preference' });
     const page = await ctx.newPage(); const err = [];
     page.on('pageerror', e => err.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error' && !/fonts|Failed to load resource/.test(m.text())) err.push(m.text()); });
     await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-    await page.goto('http://localhost:8765/giochi/gravita/index.html'); await page.waitForSelector('.liv');
+    const cdp = await ctx.newCDPSession(page);
+    const libera = () => page.waitForFunction(() => G && !G.occ, null, { timeout: 8000 });
+    const foto = async nome => { if (SCATTI && !ridotto) await page.screenshot({ path: path.join(SCATTI, nome + '.png') }); };
+    const apri = async id => { await page.evaluate(h => { location.hash = h; }, id); await page.waitForSelector('#gioco:not([hidden]) svg'); await page.waitForTimeout(ridotto ? 60 : 350); };
+    const stato = () => page.evaluate(() => ({ g: G.S.g, p: G.S.p, r: G.S.r, c: G.S.c, b: G.S.b, vinto: G.vinto, az: G.az.length, ang: G.ang }));
+    /* tocchi veri tramite CDP: ogni dito è { id, x, y } */
+    const tocca = async (tipo, dita) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: dita.map(d => ({ x: d.x, y: d.y, id: d.id })) });
+    const centri = async () => page.evaluate(() => { const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }; return { scena: r('scena'), zona: r('zona') }; });
+
+    await page.goto(URL); await page.waitForSelector('.liv');
+    v(tag + 'elenco: ' + LIV.length + ' livelli in 2 capitoli, solo il primo aperto', (await page.$$('.liv')).length === LIV.length && (await page.$$('.liv.chiuso')).length === LIV.length - 1 && (await page.$$('.cap')).length === 2);
+    if (!ridotto) await foto('01-elenco');
+
+    /* ---- ogni livello, risolto dall'interfaccia col percorso del solver ---- */
     for (let i = 0; i < LIV.length; i++) {
       const def = LIV[i], r = risolvi(def);
-      await page.evaluate(h => { location.hash = h; }, def.id); await page.waitForSelector('#gioco:not([hidden]) svg'); await page.waitForTimeout(300);
-      for (const a of r.percorso) { await page.tap(`#${a[0] === 'm' ? 'padPasso' : 'padGrav'} .${a.slice(2)}`); await page.waitForTimeout(reduce ? 30 : 900); }
-      await page.waitForSelector('#fine:not([hidden])', { timeout: 4000 }).catch(() => {});
+      await apri(def.id);
+      let n = 0;
+      for (const a of r.percorso) {
+        await libera();
+        if (a === 'm:+') await page.keyboard.press('ArrowRight');
+        else if (a === 'm:-') await page.keyboard.press('ArrowLeft');
+        else if (a === 'r:+') await (n++ % 2 ? page.keyboard.press('e') : page.tap('#rotDx'));
+        else await (n++ % 2 ? page.keyboard.press('q') : page.tap('#rotSx'));
+        if (i === 0 && a === 'r:+') { await page.waitForTimeout(150); await foto('02-rotazione-a-meta'); }
+      }
+      await page.waitForSelector('#fine:not([hidden])', { timeout: 6000 }).catch(() => {});
       const fin = await page.$eval('#fine', e => !e.hidden);
       const rec = await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); return s && s.t[id] && s.t[id].m; }, def.id);
-      v((reduce ? '[ridotto] ' : '') + def.id + ': risolto col minimo del solver (' + r.minimo + ')', fin && rec === r.minimo, 'record ' + rec);
+      v(tag + def.id + ' «' + def.nome + '» risolto in ' + r.minimo + ' rotazioni (budget ' + def.rotazioni + ')', fin && rec === r.minimo, 'record ' + rec);
+      if (def.id === 'mondo-01') await foto('03-risolto');
+      if (def.id === 'materia-03') await foto('04-blocchi-risolto');
     }
-    // livelli aperti in sequenza
     await page.evaluate(() => { location.hash = ''; }); await page.waitForTimeout(300);
-    v('tutti i livelli aperti e con ✓', (await page.$$('.liv.fatto')).length === LIV.length && (await page.$$('.liv.chiuso')).length === 0);
-    if (!reduce) {
-      // ripresa: a metà livello 4, ricarico e ritrovo le azioni
-      await page.evaluate(() => { location.hash = 'mondo-04'; }); await page.waitForTimeout(300);
-      await page.tap('#padPasso .dx'); await page.waitForTimeout(300); await page.tap('#padPasso .dx'); await page.waitForTimeout(300);
+    v(tag + 'dopo tutti: ogni livello con ✓ e niente di chiuso', (await page.$$('.liv.fatto')).length === LIV.length && (await page.$$('.liv.chiuso')).length === 0);
+    if (!ridotto) await foto('05-elenco-finito');
+
+    if (!ridotto) {
+      /* ---- gesti veri ---- */
+      await apri('mondo-01'); await page.evaluate(() => document.getElementById('ricomincia').click());
+      const c = await centri();
+      const xm = c.scena.x + c.scena.w / 2, ym = c.scena.y + c.scena.h / 2;
+      // scorrimento a destra sulla stanza = senso orario: la gravità diventa «destra»
+      await tocca('touchStart', [{ id: 1, x: xm - 60, y: ym }]); await tocca('touchMove', [{ id: 1, x: xm - 10, y: ym }]); await tocca('touchMove', [{ id: 1, x: xm + 40, y: ym }]); await tocca('touchEnd', []);
+      await libera(); let s = await stato();
+      v('scorrere a destra sulla stanza ruota in senso orario', s.g === 'dx' && s.r === 1 && s.ang === 90, JSON.stringify([s.g, s.r, s.ang]));
+      await tocca('touchStart', [{ id: 1, x: xm + 60, y: ym }]); await tocca('touchMove', [{ id: 1, x: xm + 10, y: ym }]); await tocca('touchMove', [{ id: 1, x: xm - 40, y: ym }]); await tocca('touchEnd', []);
+      await libera(); s = await stato();
+      v('scorrere a sinistra ruota in senso antiorario (si torna alla gravità giù)', s.g === 'giu' && s.r === 2 && s.ang === 0, JSON.stringify([s.g, s.r, s.ang]));
+      await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(250);
+      // due dita che ruotano: senso orario
+      await tocca('touchStart', [{ id: 1, x: xm - 60, y: ym }, { id: 2, x: xm + 60, y: ym }]);
+      for (let k = 1; k <= 6; k++) { const a = k * .13, dx = Math.cos(a) * 60, dy = Math.sin(a) * 60; await tocca('touchMove', [{ id: 1, x: xm - dx, y: ym - dy }, { id: 2, x: xm + dx, y: ym + dy }]); }
+      await tocca('touchEnd', []); await libera(); s = await stato();
+      v('due dita che ruotano in senso orario girano il mondo (una volta sola)', s.g === 'dx' && s.r === 1, JSON.stringify([s.g, s.r]));
+      await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(250);
+      // joystick flottante: trascinare a destra nella zona cammina fino al muro
+      const z = c.zona, zx = z.x + z.w / 2 - 20, zy = z.y + z.h / 2;
+      await tocca('touchStart', [{ id: 1, x: zx, y: zy }]);
+      v('il joystick compare dove si tocca', await page.$eval('#stick', e => e.classList.contains('su')) && Math.abs(await page.$eval('#stick', e => e.getBoundingClientRect().x + e.getBoundingClientRect().width / 2) - zx) < 3);
+      await foto('06-joystick');
+      await tocca('touchMove', [{ id: 1, x: zx + 30, y: zy }]); await tocca('touchMove', [{ id: 1, x: zx + 60, y: zy }]);
+      await page.waitForTimeout(900); s = await stato();
+      v('joystick a destra: cammina fino al muro e si ferma', s.p[0] === 3 && s.p[1] === 3, JSON.stringify(s.p));
+      // secondo pollice: toccando il lato destro della scena col joystick tenuto si ruota in senso orario
+      await tocca('touchStart', [{ id: 1, x: zx + 60, y: zy }, { id: 2, x: c.scena.x + c.scena.w - 40, y: c.scena.y + 120 }]);
+      await tocca('touchEnd', [{ id: 1, x: zx + 60, y: zy }]); await libera(); s = await stato();
+      v('con il joystick tenuto, un tocco sul lato destro ruota in senso orario', s.g === 'dx' && s.r === 1, JSON.stringify([s.g, s.r]));
+      await tocca('touchEnd', []); await page.waitForTimeout(200);
+      v('il joystick sparisce quando si alza il dito', !(await page.$eval('#stick', e => e.classList.contains('su'))));
+      await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(250);
+
+      /* ---- vuoto, punte, budget, annulla ---- */
+      await apri('mondo-03');
+      await page.tap('#rotDx'); await page.waitForTimeout(300); await libera(); s = await stato();
+      v('mondo-03: una rotazione che butta fuori dalla mappa non vale (stato uguale, budget intatto)', s.r === 0 && s.g === 'giu' && s.ang === 0 && s.p[0] === 1, JSON.stringify([s.g, s.r, s.ang, s.p]));
+      v('…e lo dice', /vuoto/i.test(await page.$eval('#stato', e => e.textContent)));
+      await foto('07-vuoto');
+      for (let k = 0; k < 4; k++) { await libera(); await page.keyboard.press('ArrowRight'); }
+      await libera(); s = await stato();
+      v('camminare fino alla cella del bordo (aperta sul vuoto) si può', s.p[0] === 5 && s.p[1] === 3, JSON.stringify(s.p));
+      await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300); await libera(); s = await stato();
+      v('un passo nel vuoto uccide e si torna dov\'eri', s.p[0] === 5 && s.az === 4, JSON.stringify([s.p, s.az]));
+      await apri('mondo-05');
+      for (let k = 0; k < 1; k++) { await libera(); await page.keyboard.press('ArrowRight'); }
+      await libera(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300); await libera(); s = await stato();
+      v('mondo-05: camminare sulla punta uccide, lo stato non cambia', s.p[0] === 2 && s.az === 1, JSON.stringify([s.p, s.az]));
+      await foto('08-punta');
+      await apri('mondo-02');
+      await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
+      for (let k = 0; k < 4; k++) { await page.tap('#rotDx'); await libera(); } s = await stato();
+      v('budget: alla quarta rotazione (budget 3) quella in più è rifiutata', s.r === 3 && !s.vinto, JSON.stringify([s.r, s.g]));
+      v('…con il messaggio', /finite/i.test(await page.$eval('#stato', e => e.textContent)));
+      await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
+      await apri('mondo-01'); await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
+      await page.keyboard.press('ArrowRight'); await libera(); await page.keyboard.press('ArrowRight'); await libera(); await page.tap('#rotSx'); await libera();
+      s = await stato();
+      await page.tap('#annulla'); await page.waitForTimeout(500); let t = await stato();
+      v('Annulla toglie l\'ultima rotazione', t.r === 0 && t.g === 'giu' && t.ang === 0 && t.az === 2, JSON.stringify([t.r, t.g, t.p, t.az]));
+      await page.tap('#annulla'); await page.waitForTimeout(400); t = await stato();
+      v('Annulla toglie poi tutta la camminata in una volta (due passi di fila contano come uno)', t.p.join() === '1,3' && t.az === 0, JSON.stringify([t.p, t.az]));
+      v('con la storia vuota Annulla è spento', await page.$eval('#annulla', e => e.disabled));
+
+      /* ---- ripresa, ricomincia, record ---- */
+      await apri('mondo-04');
+      await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
+      await page.keyboard.press('ArrowRight'); await libera(); await page.keyboard.press('ArrowRight'); await libera();
       const prima = await page.$eval('.gp', e => e.style.transform);
-      await page.reload(); await page.waitForSelector('#gioco:not([hidden]) svg'); await page.waitForTimeout(300);
-      v('ricaricando si riprende dalle stesse azioni', (await page.$eval('.gp', e => e.style.transform)) === prima && /<b>2<\/b>/.test(await page.$eval('#conta', e => e.innerHTML)), prima);
-      // Ricomincia: con meno di 5 azioni subito; con 5 o più servono due tocchi
-      await page.tap('#ricomincia'); await page.waitForTimeout(200);
-      v('ricomincia con 2 azioni: subito', /<b>0<\/b>/.test(await page.$eval('#conta', e => e.innerHTML)));
-      for (let k = 0; k < 3; k++) { await page.tap('#padGrav .su'); await page.waitForTimeout(250); await page.tap('#padGrav .giu'); await page.waitForTimeout(250); }
-      await page.tap('#ricomincia'); await page.waitForTimeout(150);
-      v('con 6 azioni: il primo tocco chiede conferma', /Sicuro/.test(await page.$eval('#ricomincia', e => e.textContent)) && /<b>6<\/b>/.test(await page.$eval('#conta', e => e.innerHTML)));
-      await page.tap('#ricomincia'); await page.waitForTimeout(150);
-      v('il secondo tocco ricomincia', /<b>0<\/b>/.test(await page.$eval('#conta', e => e.innerHTML)));
-      // un livello con la firma cambiata perde il record: simulo firma vecchia
+      await page.reload(); await page.waitForSelector('#gioco:not([hidden]) svg'); await page.waitForTimeout(400);
+      v('ricaricando si riprende dalle stesse azioni', (await page.$eval('.gp', e => e.style.transform)) === prima && (await stato()).az === 2, prima);
+      for (let k = 0; k < 6; k++) { await libera(); await page.keyboard.press(k % 2 ? 'ArrowLeft' : 'ArrowRight'); }
+      await libera(); await page.tap('#ricomincia'); await page.waitForTimeout(150);
+      v('con 6 azioni il primo tocco su Ricomincia chiede conferma', /Sicuro/.test(await page.$eval('#ricomincia', e => e.textContent)) && (await stato()).az >= 6);
+      await page.tap('#ricomincia'); await page.waitForTimeout(250);
+      v('il secondo tocco ricomincia', (await stato()).az === 0);
       await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); s.t['mondo-01'].f = 'vecchia'; localStorage.setItem('gds-gravita-storico', JSON.stringify(s)); location.hash = ''; });
       await page.waitForTimeout(400);
-      v('mappa cambiata: il record vecchio non vale e il livello dopo si richiude', (await page.$$('.liv.fatto')).length === LIV.length - 1 && (await page.$$('.liv.chiuso')).length === LIV.length - 1 ? true : (await page.$$('.liv.chiuso')).length >= 1, (await page.$$('.liv.chiuso')).length + ' chiusi');
-      // tastiera
-      await page.evaluate(() => { location.hash = 'mondo-01'; }); await page.waitForTimeout(300);
-      await page.keyboard.press('ArrowRight'); await page.waitForTimeout(250);
-      v('tastiera: freccia destra = passo', (await page.$eval('.gp', e => e.style.transform)) === 'translate(2px, 1px)');
+      v('mappa cambiata: il record vecchio non vale e solo il livello dopo si richiude', (await page.$$('.liv.fatto')).length === LIV.length - 1 && (await page.$$('.liv.chiuso')).length === 1, (await page.$$('.liv.chiuso')).length + ' chiusi');
+      await apri('mondo-01');
+      await page.keyboard.press('ArrowRight'); await libera();
+      v('tastiera: freccia destra = passo', (await stato()).p.join() === '2,3');
       await page.keyboard.press('z'); await page.waitForTimeout(250);
-      v('tastiera: z = annulla', (await page.$eval('.gp', e => e.style.transform)) === 'translate(1px, 1px)');
+      v('tastiera: z = annulla', (await stato()).p.join() === '1,3');
+      const sovra = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight);
+      v('la pagina non scorre in nessuna direzione', sovra);
+      const sz = await page.$eval('#mondo', e => { const b = e.getBoundingClientRect(); return [b.width, b.height]; });
+      v('la stanza sta nella scena', sz[0] <= 390 && sz[1] <= 700 && sz[0] > 200, sz.join('×'));
+      await apri('materia-05'); await foto('09-blocchi');
+      await apri('mondo-13'); await foto('10-livello-lungo');
     }
-    v((reduce ? '[ridotto] ' : '') + 'errori pagina', err.length === 0, err.join('|'));
+    v(tag + 'nessun errore in pagina', err.length === 0, err.join(' | '));
     await ctx.close();
   }
-  await browser.close(); console.log(ko ? ko + ' KO' : 'tutto ok'); process.exit(ko ? 1 : 0);
+  await browser.close();
+  console.log(ko ? '\n' + ko + ' KO' : '\ntutto ok'); process.exit(ko ? 1 : 0);
 })();

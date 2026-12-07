@@ -1,7 +1,8 @@
 // Prove di GRAVITÀ: node prove/gravita.test.js
-// Motore (giochi/gravita/motore.js) contro una seconda implementazione scritta da zero in modo diverso
-// (assestamento in ordine casuale, regole rilette dal testo), su casi fatti a mano e su stanze e
-// sequenze di azioni a caso; solver contro una BFS indipendente; tutti i livelli di livelli.js.
+// Motore (giochi/gravita/motore.js) contro una seconda implementazione scritta da zero in modo diverso: il
+// riferimento ruota DAVVERO il mondo (coordinate a quarti di giro, gravità sempre verso il basso dello schermo,
+// assestamento a passi in ordine casuale) invece di usare le tabelle di direzioni del motore. Poi: casi fatti a
+// mano, stanze e sequenze di azioni a caso, solver contro una ricerca indipendente, tutti i livelli di livelli.js.
 const assert = require('assert');
 const fs = require('fs');
 const GR = require('../giochi/gravita/motore.js');
@@ -14,10 +15,95 @@ let seme = 12345; const rnd = () => (seme = (seme * 1664525 + 1013904223) >>> 0)
 const ri = n => Math.floor(rnd() * n);
 
 /* ---------- strumenti per i casi a mano ---------- */
-const gioca = (mappa, g = 'giu') => { const { L, S } = GR.carica({ id: 't', mappa, gravita: g }); return { L, S: GR.assesta(L, S).S }; };
+const gioca = (mappa, g = 'giu', rotazioni) => { const { L, S } = GR.carica({ id: 't', mappa, gravita: g, rotazioni }); return { L, S: GR.assesta(L, S).S }; };
+/* esegue l'azione; se muore lo stato non cambia. Restituisce il risultato del motore (o null se non valida) */
 const fai = (c, az) => { const r = GR.applica(c.L, c.S, az); if (r) c.S = r.S; return r; };
 const dove = c => c.S.p.join(',');
 const blocchi = c => c.S.b.map(q => q.join(',')).sort().join(' ');
+
+/* ---------- riferimento: il mondo ruota davvero ---------- */
+const QUARTI = { giu: 0, dx: 1, su: 2, sx: 3 };       // quanti quarti di giro orari ha fatto il mondo dalla stanza
+const QG = ['giu', 'dx', 'su', 'sx'];
+const giraCW = (x, y, W, H) => [H - 1 - y, x];          // un quarto di giro orario: la parete di destra va in basso
+function ruota(pt, W, H, k) { let [x, y] = pt, w = W, h = H; for (let i = 0; i < k; i++) { [x, y] = giraCW(x, y, w, h); [w, h] = [h, w]; } return [x, y, w, h]; }
+/* Un'azione calcolata nel sistema di riferimento ruotato. Restituisce null (non valida), { morte } o { S }. */
+function riferimento(L, S, az) {
+  const m = /^([mr]):([+-])$/.exec(az); if (!m) return null;
+  let k = QUARTI[S.g];
+  if (m[1] === 'r') {
+    if (L.budget != null && S.r >= L.budget) return null;
+    k = (k + (m[2] === '+' ? 1 : 3)) % 4;
+  }
+  const mappa = pt => { const r = ruota(pt, L.w, L.h, k); return [r[0], r[1]]; };
+  const [, , W, H] = ruota([0, 0], L.w, L.h, k);
+  const muri = new Set(), punte = new Set(), monete = new Map();
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    const i = y * L.w + x, [a, b] = mappa([x, y]);
+    if (L.muro[i]) muri.add(a + ',' + b);
+    if (L.punte[i]) punte.add(a + ',' + b);
+    if (L.moneta[i] >= 0) monete.set(a + ',' + b, L.moneta[i]);
+  }
+  let p = mappa(S.p), c = S.c;
+  const blocchiR = S.b.map(q => (GR.dentro(L, q[0], q[1]) ? mappa(q) : null));        // null = perso
+  const fuoriR = (x, y) => x < 0 || y < 0 || x >= W || y >= H;
+  const blocco = (x, y) => blocchiR.some(q => q && q[0] === x && q[1] === y);
+  if (m[1] === 'm') {
+    const nx = p[0] + (m[2] === '+' ? 1 : -1), ny = p[1];
+    if (fuoriR(nx, ny)) return { morte: 'vuoto' };
+    if (muri.has(nx + ',' + ny) || blocco(nx, ny)) return null;
+    p = [nx, ny];
+    if (punte.has(nx + ',' + ny)) return { morte: 'punta' };
+    if (monete.has(nx + ',' + ny)) c |= 1 << monete.get(nx + ',' + ny);
+  }
+  // assestamento: un passo alla volta verso il basso, un elemento a caso per volta
+  let morto = null;
+  for (let giri = 0; giri < 4000; giri++) {
+    const el = [-1].concat(blocchiR.map((q, i) => (q ? i : -2)).filter(i => i >= 0));   // -1 = personaggio
+    const mosse = [];
+    for (const e of el) {
+      const q = e === -1 ? p : blocchiR[e], nx = q[0], ny = q[1] + 1;
+      if (fuoriR(nx, ny)) { mosse.push(e); continue; }
+      if (muri.has(nx + ',' + ny)) continue;
+      if (e !== -1 && nx === p[0] && ny === p[1]) continue;     // un blocco non schiaccia il personaggio
+      if (blocco(nx, ny)) continue;
+      mosse.push(e);
+    }
+    if (!mosse.length) break;
+    const e = mosse[ri(mosse.length)];
+    const q = e === -1 ? p : blocchiR[e];
+    const nx = q[0], ny = q[1] + 1;
+    if (e === -1) {
+      p = [nx, ny];
+      if (fuoriR(nx, ny)) { morto = 'vuoto'; break; }
+      if (punte.has(nx + ',' + ny)) { morto = 'punta'; break; }
+      if (monete.has(nx + ',' + ny)) c |= 1 << monete.get(nx + ',' + ny);
+    } else if (fuoriR(nx, ny)) blocchiR[e] = null;
+    else blocchiR[e] = [nx, ny];
+  }
+  if (morto) return { morte: morto };
+  // torna alla stanza: (4 - k) quarti di giro orari
+  const indietro = q => { const r = ruota(q, W, H, (4 - k) % 4); return [r[0], r[1]]; };
+  const np = indietro(p);
+  const nb = blocchiR.map(q => (q ? indietro(q) : [-1, -1]));                         // fuori dalla mappa = perso
+  const g = QG[k];
+  return { S: { g, p: np, b: nb, c, r: m[1] === 'r' ? S.r + 1 : S.r } };
+}
+/* confronto motore / riferimento: stessa validità, stessa morte, stesso stato (blocchi persi contati a parte) */
+function confronta(L, S, az, etichetta) {
+  const e = GR.applica(L, S, az), r = riferimento(L, S, az);
+  const dove0 = () => etichetta + ' ' + az + ' da ' + GR.chiave(S);
+  if (!e || !r) { assert.strictEqual(!!e, !!r, 'validità diversa: ' + dove0()); return null; }
+  if (e.morte || r.morte) { assert.strictEqual(e.morte, r.morte || null, 'morte diversa: ' + dove0()); return null; }
+  const T = e.S, U = r.S;
+  assert.strictEqual(T.g, U.g, 'gravità: ' + dove0());
+  assert.strictEqual(T.p.join(), U.p.join(), 'personaggio: ' + dove0() + ' → motore ' + T.p + ' rif ' + U.p);
+  assert.strictEqual(T.c, U.c, 'monete: ' + dove0());
+  assert.strictEqual(T.r, U.r, 'rotazioni: ' + dove0());
+  const inGriglia = lista => lista.filter(q => q && GR.dentro(L, q[0], q[1])).map(q => q.join()).sort().join(';');
+  assert.strictEqual(inGriglia(T.b), inGriglia(U.b), 'blocchi: ' + dove0());
+  assert.strictEqual(T.b.filter(q => !GR.dentro(L, q[0], q[1])).length, U.b.filter(q => !GR.dentro(L, q[0], q[1])).length, 'blocchi persi: ' + dove0());
+  return T;
+}
 
 /* ---------- 1. validazione dei livelli ---------- */
 assert.deepStrictEqual(GR.valida({ id: 'a', mappa: ['####', '#@E#', '####'] }), []);
@@ -25,237 +111,220 @@ const ha = (def, pezzo) => GR.valida(def).some(e => e.includes(pezzo));
 assert.ok(ha({ id: 'a', mappa: ['####', '#@E#', '###'] }, 'lunghe uguale'));
 assert.ok(ha({ id: 'a', mappa: ['####', '#@.#', '####'] }, 'una sola uscita'));
 assert.ok(ha({ id: 'a', mappa: ['####', '#EE#', '####'] }, 'un solo personaggio'));
-assert.ok(ha({ id: 'a', mappa: ['####', '#@E.', '####'] }, 'non è chiusa'));
 assert.ok(ha({ id: 'a', mappa: ['####', '#@E?', '####'] }, 'non ammesso'));
 assert.ok(ha({ id: 'A b', mappa: ['####', '#@E#', '####'] }, 'id'));
-assert.ok(ha({ id: 'a', mappa: ['#####', '#.B.#', '#@E.#', '#####'] }, 'assestato'));   // il blocco in aria cade
-bene('validazione: righe, uscita, personaggio, stanza chiusa, caratteri, id, stato iniziale assestato');
+assert.ok(ha({ id: 'a', mappa: ['#####', '#.B.#', '#@E.#', '#####'] }, 'assestato'));            // il blocco in aria cade
+assert.ok(ha({ id: 'a', mappa: ['####', '#@E#'] }, 'muore'));                                    // sotto non c'è niente: il vuoto
+assert.ok(ha({ id: 'a', mappa: ['####', '#@E#', '####'], rotazioni: -1 }, 'rotazioni'));
+assert.deepStrictEqual(GR.valida({ id: 'a', mappa: ['###', '#@E', '###'] }), []);                  // la stanza può essere aperta sul vuoto
+bene('validazione: righe, uscita, personaggio, caratteri, id, budget, stato iniziale assestato e vivo; stanza aperta ammessa');
 
 /* ---------- 2. regole, caso per caso ---------- */
 {
-  let c = gioca(['#####', '#...#', '#@..#', '#####']);
-  assert.strictEqual(fai(c, 'm:dx') && dove(c), '2,2');
-  assert.strictEqual(fai(c, 'm:sx') && dove(c), '1,2');
-  assert.strictEqual(fai(c, 'm:sx'), null); assert.strictEqual(dove(c), '1,2');          // parete: non si muove e non conta
-  assert.strictEqual(fai(c, 'm:su'), null); assert.strictEqual(fai(c, 'm:giu'), null);   // lungo la gravità: mai valido
-  assert.strictEqual(fai(c, 'g:giu'), null);                                              // già in quella direzione
-  bene('passo laterale, parete, muoversi lungo la gravità e gravità uguale non sono azioni valide');
+  const c = gioca(['#####', '#...#', '#@..#', '#####']);
+  assert.strictEqual(fai(c, 'm:+') && dove(c), '2,2');
+  assert.strictEqual(fai(c, 'm:-') && dove(c), '1,2');
+  assert.strictEqual(fai(c, 'm:-'), null); assert.strictEqual(dove(c), '1,2');              // parete: non si muove e non conta
+  assert.strictEqual(fai(c, 'su'), null); assert.strictEqual(fai(c, 'g:giu'), null);        // azioni che non esistono più
+  bene('passo a destra e a sinistra; contro la parete non è un\'azione valida; le vecchie azioni non esistono');
 }
 {
-  // gradino alto 1: si scavalca; alto 2: no; se c'è il soffitto sopra: no
-  let c = gioca(['######', '#....#', '#....#', '#@.###', '######']);
-  fai(c, 'm:dx'); assert.strictEqual(dove(c), '2,3');
-  const r = fai(c, 'm:dx'); assert.strictEqual(r.tipo, 'gradino'); assert.strictEqual(dove(c), '3,2');
-  const c2 = gioca(['######', '#....#', '#..#.#', '#@.###', '######']); fai(c2, 'm:dx'); assert.strictEqual(fai(c2, 'm:dx'), null);   // alto 2: (3,3) e (3,2)
-  const c3 = gioca(['######', '#..#.#', '#@.#.#', '######']); fai(c3, 'm:dx'); assert.strictEqual(fai(c3, 'm:dx'), null);               // parete alta 2
-  const c4 = gioca(['#####', '##.##', '#@#.#', '#####']); assert.strictEqual(fai(c4, 'm:dx'), null);                                  // soffitto: non c'è spazio sopra il personaggio
-  bene('gradino: alto una cella sì; alto due, o con il soffitto sopra, no');
+  // quattro rotazioni orarie: i quattro angoli, e si torna alla gravità di partenza
+  const c = gioca(['#####', '#...#', '#@..#', '#####']);
+  const giri = [['r:+', 'dx', '3,2'], ['r:+', 'su', '3,1'], ['r:+', 'sx', '1,1'], ['r:+', 'giu', '1,2']];
+  for (const [az, g, p] of giri) { fai(c, az); assert.strictEqual(c.S.g, g); assert.strictEqual(dove(c), p); }
+  assert.strictEqual(c.S.r, 4);
+  const d = gioca(['#####', '#...#', '#@..#', '#####']);
+  const anti = [['r:-', 'sx', '1,2'], ['r:-', 'su', '1,1'], ['r:-', 'dx', '3,1'], ['r:-', 'giu', '3,2']];
+  for (const [az, g, p] of anti) { fai(d, az); assert.strictEqual(d.S.g, g); assert.strictEqual(dove(d), p); }
+  bene('rotazione oraria: giù → destra → su → sinistra → giù; antioraria al contrario; ogni rotazione spende una');
 }
 {
-  // il gradino segue la gravità: con la gravità a destra si sale... verso destra
-  const c = gioca(['######', '#....#', '#@...#', '#.##.#', '######'], 'dx');
-  assert.strictEqual(dove(c), '4,2');
-  bene('la gravità a destra assesta il personaggio contro la parete di destra');
-}
-{
-  // cambio di gravità e caduta: tutto si ferma solo contro qualcosa
+  // i passi seguono lo schermo: con la gravità a destra «destra» vuol dire in su, con la gravità in su vuol dire a sinistra
   const c = gioca(['#####', '#...#', '#...#', '#@..#', '#####']);
-  fai(c, 'g:su'); assert.strictEqual(dove(c), '1,1');
-  fai(c, 'g:dx'); assert.strictEqual(dove(c), '3,1');
-  fai(c, 'g:giu'); assert.strictEqual(dove(c), '3,3');
-  fai(c, 'g:sx'); assert.strictEqual(dove(c), '1,3');
-  bene('quattro gravità: il personaggio finisce nei quattro angoli');
+  fai(c, 'r:+'); assert.strictEqual(dove(c), '3,3');                                         // gravità a destra
+  fai(c, 'm:+'); assert.strictEqual(dove(c), '3,2');                                         // destra dello schermo = su nella stanza
+  fai(c, 'm:+'); assert.strictEqual(dove(c), '3,1');
+  assert.strictEqual(fai(c, 'm:+'), null);                                                   // il soffitto della stanza è «la destra» finita
+  fai(c, 'm:-'); assert.strictEqual(dove(c), '3,2');
+  fai(c, 'r:+'); assert.strictEqual(c.S.g, 'su'); assert.strictEqual(dove(c), '3,1');
+  fai(c, 'm:+'); assert.strictEqual(dove(c), '2,1');                                         // gravità in su: destra dello schermo = sinistra
+  fai(c, 'r:+'); assert.strictEqual(c.S.g, 'sx'); assert.strictEqual(dove(c), '1,1');
+  fai(c, 'm:+'); assert.strictEqual(dove(c), '1,2');                                         // gravità a sinistra: destra dello schermo = giù
+  bene('i passi sono relativi allo schermo: destra = ORARIO[g] (su con gravità a destra, sinistra con gravità in su, giù con gravità a sinistra)');
+}
+{
+  // il vuoto: stanza aperta a destra
+  const c = gioca(['#####', '#@...', '#####']);
+  fai(c, 'm:+'); fai(c, 'm:+'); fai(c, 'm:+'); assert.strictEqual(dove(c), '4,1');
+  let r = GR.applica(c.L, c.S, 'm:+'); assert.strictEqual(r.morte, 'vuoto'); assert.strictEqual(GR.chiave(r.S), GR.chiave(c.S));   // lo stato resta quello di prima
+  assert.ok(r.passi.length >= 1 && r.passi[r.passi.length - 1].p[0] === 5);                                                        // ma si vede uscire
+  r = GR.applica(c.L, c.S, 'r:+'); assert.strictEqual(r.morte, 'vuoto'); assert.strictEqual(r.S.r, 0);                               // anche una rotazione che butta fuori: non si spende
+  r = GR.applica(c.L, c.S, 'r:-'); assert.strictEqual(r.morte, null);                                                                // verso sinistra non c'è il vuoto
+  bene('vuoto: un passo o una rotazione che portano fuori dalla mappa uccidono, senza cambiare stato né spendere rotazioni');
+}
+{
+  // le punte: passo contro una punta e caduta attraverso una punta
+  const c = gioca(['#####', '#@S.#', '#####']);
+  let r = GR.applica(c.L, c.S, 'm:+'); assert.strictEqual(r.morte, 'punta');
+  const d = gioca(['#######', '#@..S.#', '#######']);
+  r = GR.applica(d.L, d.S, 'r:+'); assert.strictEqual(r.morte, 'punta'); assert.strictEqual(r.S.r, 0);
+  const e = gioca(['#######', '#@..S.#', '#######']);
+  fai(e, 'm:+'); fai(e, 'm:+'); r = GR.applica(e.L, e.S, 'm:+'); assert.strictEqual(r.morte, 'punta');
+  bene('punte: letali camminandoci sopra e attraversandole cadendo');
+}
+{
+  // monete: raccolte cadendo e camminando; l'uscita è chiusa finché ne manca una
+  const c = gioca(['#######', '#@.o..#', '#######']);
+  fai(c, 'r:+'); assert.strictEqual(dove(c), '5,1'); assert.strictEqual(c.S.c, 1);
+  const d = gioca(['#######', '#@.E.o#', '#######']);
+  fai(d, 'm:+'); fai(d, 'm:+'); assert.strictEqual(dove(d), '3,1'); assert.strictEqual(GR.vinto(d.L, d.S), false);     // sull'uscita ma senza la moneta
+  fai(d, 'm:+'); fai(d, 'm:+'); assert.strictEqual(d.S.c, 1);
+  fai(d, 'm:-'); assert.strictEqual(GR.vinto(d.L, d.S), false); fai(d, 'm:-'); assert.strictEqual(GR.vinto(d.L, d.S), true);
+  bene('monete: si raccolgono cadendo e camminando; sull\'uscita senza tutte le monete non si vince');
 }
 {
   // vittoria solo a riposo: attraversare l'uscita cadendo non basta
-  const c = gioca(['#####', '#@..#', '#.#.#', '#.E.#', '#####'], 'dx');
-  assert.strictEqual(GR.vinto(c.L, c.S), false);
-  fai(c, 'g:giu');                        // cade lungo la colonna 3? sta in (3,1) → finisce in (3,3)
-  assert.strictEqual(dove(c), '3,3'); assert.strictEqual(GR.vinto(c.L, c.S), false);
-  const d = gioca(['#####', '#@#.#', '#.E.#', '#####']);   // scende in (1,2) e riposa contro la parete di sinistra... l'uscita è a destra
-  fai(d, 'm:su'); fai(d, 'g:dx'); assert.strictEqual(GR.vinto(d.L, d.S), false);                // attraversa E e va fino a (3,2)
-  fai(d, 'g:sx'); assert.strictEqual(GR.vinto(d.L, d.S), false);
-  const e = gioca(['######', '#@..E#', '######']);
-  assert.strictEqual(GR.vinto(e.L, e.S), false); fai(e, 'g:dx'); assert.strictEqual(GR.vinto(e.L, e.S), true);   // contro la parete, sull'uscita
-  const f = gioca(['######', '#@.E.#', '######']); fai(f, 'g:dx'); assert.strictEqual(dove(f), '4,1'); assert.strictEqual(GR.vinto(f.L, f.S), false);
-  bene('vittoria solo a stato assestato sull’uscita: attraversarla non basta');
+  const f = gioca(['######', '#@.E.#', '######']);
+  fai(f, 'r:+'); assert.strictEqual(dove(f), '4,1'); assert.strictEqual(GR.vinto(f.L, f.S), false);
+  const e = gioca(['#####', '#@.E#', '#####']);
+  fai(e, 'r:+'); assert.strictEqual(dove(e), '3,1'); assert.strictEqual(GR.vinto(e.L, e.S), true);                       // contro la parete, fermo sopra l'uscita
+  bene('vittoria: fermi sopra l\'uscita; attraversarla cadendo non basta');
 }
 {
-  // blocchi mobili
-  const c = gioca(['#####', '#B..#', '#B.@#', '#####']);   // già a terra
-  assert.strictEqual(blocchi(c), '1,1 1,2');
-  fai(c, 'g:sx'); assert.strictEqual(blocchi(c), '1,1 1,2'); assert.strictEqual(dove(c), '2,2');
-  fai(c, 'g:su'); assert.strictEqual(blocchi(c), '1,1 1,2'); assert.strictEqual(dove(c), '2,1');          // i blocchi già contro la parete non si muovono
-  const t = gioca(['######', '#..B.#', '#..B.#', '#....#', '######']);                                  // due blocchi in aria si posano in fondo, uno sull'altro
-  assert.strictEqual(blocchi(t), '3,2 3,3');
-  // un blocco cade sul personaggio senza schiacciarlo né spostarlo
-  const s = gioca(['#####', '#.B.#', '#...#', '#.@.#', '#####'], 'su');
-  assert.strictEqual(blocchi(s), '2,1'); assert.strictEqual(dove(s), '2,2'); // il personaggio sta sotto il blocco, contro il blocco
-  fai(s, 'g:giu'); assert.strictEqual(dove(s), '2,3'); assert.strictEqual(blocchi(s), '2,2');   // il personaggio tocca terra per primo, il blocco gli si ferma sopra
-  // colonna di blocchi: cade compatta, qualunque sia l'ordine nell'array
-  const col = (ordine) => { const def = { id: 't', mappa: ['#####', '#B..#', '#B..#', '#B..#', '#...#', '#...#', '#####'] }; const { L, S } = GR.carica(def); S.b = ordine.map(i => S.b[i]); return GR.chiave(GR.assesta(L, S).S); };
-  assert.strictEqual(col([0, 1, 2]), col([2, 1, 0])); assert.strictEqual(col([0, 1, 2]), col([1, 0, 2]));
-  assert.ok(col([0, 1, 2]).endsWith('1,3;1,4;1,5'), col([0, 1, 2]));
-  bene('blocchi mobili: si impilano, non schiacciano il personaggio, colonne che cadono compatte in ogni ordine');
+  // budget: le rotazioni finiscono, i passi no
+  const c = gioca(['#####', '#...#', '#...#', '#@..#', '#####'], 'giu', 1);
+  assert.ok(fai(c, 'r:+')); assert.strictEqual(fai(c, 'r:+'), null); assert.strictEqual(fai(c, 'r:-'), null);
+  assert.ok(fai(c, 'm:+')); assert.strictEqual(c.S.r, 1);
+  const z = gioca(['#####', '#...#', '#@..#', '#####'], 'giu', 0);
+  assert.strictEqual(fai(z, 'r:+'), null); assert.ok(fai(z, 'm:+'));
+  assert.strictEqual(GR.mosse(z.L, z.S).filter(m => m.az[0] === 'r').length, 0);
+  bene('budget: finite le rotazioni sono rifiutate, i passi no; con zero rotazioni si cammina e basta');
 }
 {
-  // un blocco è un ostacolo e anche un gradino
-  const c = gioca(['######', '#....#', '#@B..#', '######']);
-  assert.strictEqual(fai(c, 'm:dx').tipo, 'gradino'); assert.strictEqual(dove(c), '2,1');
-  const d = gioca(['######', '#.B..#', '#@B..#', '######']); assert.strictEqual(fai(d, 'm:dx'), null);   // due blocchi in colonna: gradino alto 2
-  const e = gioca(['######', '#....#', '#@B..#', '######']); const p0 = blocchi(e); fai(e, 'm:dx'); assert.strictEqual(blocchi(e), p0);   // non spinge
-  bene('un blocco si scavalca come un gradino e non si spinge');
+  // blocchi: cadono insieme, il personaggio non li spinge, si impilano, uno che esce dalla mappa è perso
+  const c = gioca(['#####', '#...#', '#B@.#', '#####']);
+  fai(c, 'r:+'); assert.strictEqual(dove(c), '3,2'); assert.strictEqual(blocchi(c), '2,2');        // il personaggio arriva prima, il blocco lo segue
+  assert.strictEqual(fai(c, 'm:-'), null);                                                          // (gravità a destra: «sinistra» = giù: parete)
+  fai(c, 'm:+'); assert.strictEqual(dove(c), '3,1'); assert.strictEqual(blocchi(c), '3,2');        // il personaggio sale e il blocco scivola sotto di lui
+  const d = gioca(['#####', '#@#B.', '#####']);
+  fai(d, 'r:+'); assert.strictEqual(dove(d), '1,1'); assert.strictEqual(GR.dentro(d.L, d.S.b[0][0], d.S.b[0][1]), false);   // il blocco è uscito
+  const e = gioca(['########', '#@#BSo.#', '########']);
+  fai(e, 'r:+'); assert.strictEqual(e.S.c, 0); assert.strictEqual(blocchi(e), '6,1');              // il blocco ignora punta e moneta
+  const f = gioca(['#####', '#BB@#', '#####']);
+  assert.strictEqual(fai(f, 'm:-'), null);                                                          // il personaggio non spinge: contro un blocco non si passa
+  bene('blocchi: cadono con il personaggio (l\'ordine non conta), non si spingono, ignorano monete e punte, fuori dalla mappa sono persi');
 }
-
-/* ---------- 3. seconda implementazione, scritta da zero ---------- */
-function rif(mappa) {      // modello di riferimento: griglia di caratteri, stato come oggetti semplici
-  const h = mappa.length, w = mappa[0].length;
-  const solido = (x, y) => x < 0 || y < 0 || x >= w || y >= h || mappa[y][x] === '#' || mappa[y][x] === 'X';
-  const D = { su: [0, -1], giu: [0, 1], sx: [-1, 0], dx: [1, 0] };
-  const assestaRif = st => {
-    const ent = [{ x: st.p.x, y: st.p.y, pl: true }].concat(st.b.map(q => ({ x: q.x, y: q.y })));
-    const [gx, gy] = D[st.g];
-    for (;;) {
-      let mosso = false;
-      for (const e of ent.map(v => v).sort(() => rnd() - .5)) {     // ordine casuale a ogni passata
-        const nx = e.x + gx, ny = e.y + gy;
-        if (solido(nx, ny) || ent.some(o => o.x === nx && o.y === ny)) continue;
-        e.x = nx; e.y = ny; mosso = true;
-      }
-      if (!mosso) break;
-    }
-    return { g: st.g, p: { x: ent[0].x, y: ent[0].y }, b: ent.slice(1).map(e => ({ x: e.x, y: e.y })) };
-  };
-  const occupato = (st, x, y) => solido(x, y) || st.b.some(q => q.x === x && q.y === y);
-  const applicaRif = (st, az) => {
-    const [t, dir] = az.split(':');
-    if (t === 'g') return dir === st.g ? null : assestaRif({ ...st, g: dir });
-    const verticale = d => d === 'su' || d === 'giu';
-    if (verticale(dir) === verticale(st.g)) return null;
-    const [dx, dy] = D[dir], [gx, gy] = D[st.g];
-    const nx = st.p.x + dx, ny = st.p.y + dy;
-    if (!occupato(st, nx, ny)) return assestaRif({ ...st, p: { x: nx, y: ny } });
-    const ax = st.p.x - gx, ay = st.p.y - gy, bx = nx - gx, by = ny - gy;        // sopra di sé e sopra l'ostacolo
-    if (!occupato(st, ax, ay) && !occupato(st, bx, by)) return assestaRif({ ...st, p: { x: bx, y: by } });
-    return null;
-  };
-  const chiaveRif = st => st.g + '|' + st.p.x + ',' + st.p.y + '|' + st.b.map(q => q.x + ',' + q.y).sort().join(';');
-  const inizio = g => {
-    const st = { g, p: null, b: [] };
-    mappa.forEach((r, y) => [...r].forEach((c, x) => { if (c === '@') st.p = { x, y }; if (c === 'B') st.b.push({ x, y }); }));
-    return st;
-  };
-  return { applicaRif, chiaveRif, inizio, assestaRif, solido, w, h };
-}
-
-/* stanza a caso: pareti, blocchi, personaggio e uscita; ritorna la mappa (non ancora assestata) */
-function stanza(w, h, dens, nb) {
-  const m = []; for (let y = 0; y < h; y++) { const r = []; for (let x = 0; x < w; x++) r.push(x === 0 || y === 0 || x === w - 1 || y === h - 1 || rnd() < dens ? '#' : '.'); m.push(r); }
-  const liberi = []; m.forEach((r, y) => r.forEach((c, x) => { if (c === '.') liberi.push([x, y]); }));
-  if (liberi.length < nb + 2) return null;
-  const pesca = () => liberi.splice(ri(liberi.length), 1)[0];
-  const a = pesca(), e = pesca(); m[a[1]][a[0]] = '@'; m[e[1]][e[0]] = 'E';
-  for (let i = 0; i < nb; i++) { const b = pesca(); m[b[1]][b[0]] = 'B'; }
-  return m.map(r => r.join(''));
-}
-
-/* ---------- 4. fuzz: motore contro riferimento, e invarianti ---------- */
 {
-  let stanzeProvate = 0, azioniProvate = 0, valide = 0, ladder = 0;
-  for (let t = 0; t < 600; t++) {
-    const mappa = stanza(5 + ri(5), 5 + ri(4), .18 + rnd() * .2, ri(4));
-    if (!mappa) continue;
-    const g0 = GR.DIREZIONI[ri(4)];
-    const { L, S } = GR.carica({ id: 'f' + t, mappa, gravita: g0 });
-    const R = rif(mappa);
-    let s = GR.assesta(L, S).S;
-    let r = R.assestaRif(R.inizio(g0));
-    assert.strictEqual(GR.chiave(s), R.chiaveRif(r), 'stato iniziale ' + mappa.join('/'));
-    stanzeProvate++;
-    const storia = [s];
-    for (let i = 0; i < 40; i++) {
-      const az = GR.AZIONI[ri(8)];
-      const a = GR.applica(L, s, az), b = R.applicaRif(r, az);
-      azioniProvate++;
-      assert.strictEqual(a === null, b === null, 'validità di ' + az + ' in ' + mappa.join('/'));
-      if (!a) continue;
-      valide++; if (a.tipo === 'gradino') ladder++;
-      assert.strictEqual(GR.chiave(a.S), R.chiaveRif(b), 'risultato di ' + az + ' in ' + mappa.join('/'));
-      // invarianti
-      const T = a.S; const occ = new Set();
-      for (const q of [T.p].concat(T.b)) { assert.ok(!R.solido(q[0], q[1]), 'dentro una parete'); const k = q.join(','); assert.ok(!occ.has(k), 'due elementi nella stessa cella'); occ.add(k); }
-      assert.strictEqual(GR.chiave(GR.assesta(L, T).S), GR.chiave(T), 'lo stato non è assestato');        // assestare di nuovo non cambia niente
-      assert.strictEqual(a.passi[a.passi.length - 1] === T || GR.chiave(a.passi[a.passi.length - 1]) === GR.chiave(T), true);
-      assert.strictEqual(GR.chiave(GR.applica(L, s, az).S), GR.chiave(T), 'determinismo');
-      s = T; r = b; storia.push(T);
-    }
-    // annulla: tornando indietro per la storia si ritrova ogni stato (gli stati sono immutabili)
-    for (let i = storia.length - 1; i > 0; i--) assert.notStrictEqual(storia[i], storia[i - 1]);
+  // colonna di blocchi che cade compatta, a qualunque ordine nell'array
+  const a = gioca(['#######', '#B.B.@#', '#######'], 'giu'); // tutti a terra: non cambia niente
+  const x = GR.assesta(a.L, { g: 'dx', p: a.S.p.slice(), b: [[3, 1], [1, 1]], c: 0, r: 0 }).S;
+  const y = GR.assesta(a.L, { g: 'dx', p: a.S.p.slice(), b: [[1, 1], [3, 1]], c: 0, r: 0 }).S;
+  assert.strictEqual(GR.chiave(x), GR.chiave(y)); assert.strictEqual(x.b.map(q => q.join()).sort().join(' '), '3,1 4,1');
+  bene('assestamento: l\'ordine dei blocchi nell\'array non decide chi cade per primo');
+}
+
+/* ---------- 3. stanze a caso: motore contro riferimento ---------- */
+function stanzaCasuale() {
+  for (;;) {
+    const w = 4 + ri(4), h = 4 + ri(4), righe = [];
+    for (let y = 0; y < h; y++) { let r = ''; for (let x = 0; x < w; x++) {
+      const t = rnd(), bordo = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+      r += t < (bordo ? .78 : .2) ? '#' : t < .85 ? '.' : t < .89 ? 'S' : t < .93 ? 'o' : t < .97 ? 'B' : '.';
+    } righe.push(r); }
+    const m = righe.map(s => [...s]);
+    const libera = () => { for (let i = 0; i < 99; i++) { const x = ri(w), y = ri(h); if (m[y][x] === '.') return [x, y]; } return null; };
+    const a = libera(); if (!a) continue; m[a[1]][a[0]] = '@';
+    const b = libera(); if (!b) continue; m[b[1]][b[0]] = 'E';
+    const def = { id: 'caso', mappa: m.map(r => r.join('')), gravita: QG[ri(4)] };
+    if (GR.valida(def).length) continue;
+    if ((def.mappa.join('').match(/o/g) || []).length > 3) continue;
+    return def;
   }
-  assert.ok(valide > 3000 && ladder > 50, 'il fuzz deve toccare abbastanza azioni e gradini: ' + valide + '/' + ladder);
-  bene(`${stanzeProvate} stanze a caso, ${azioniProvate} azioni (${valide} valide, ${ladder} gradini): motore = riferimento, stati assestati, niente sovrapposizioni, determinismo`);
+}
+{
+  let stanze = 0, azioni = 0, morti = 0, valide = 0, vittorie = 0, rotazioniFatte = 0;
+  for (let n = 0; n < 700; n++) {
+    const def = stanzaCasuale(); stanze++;
+    const { L, S } = GR.carica(def); let T = GR.assesta(L, S).S;
+    for (let i = 0; i < 40; i++) {
+      const az = ['m:-', 'm:+', 'r:-', 'r:+'][ri(4)], etichetta = def.mappa.join('/') + ' ' + def.gravita;
+      const U = confronta(L, T, az, etichetta); azioni++;
+      const e = GR.applica(L, T, az);
+      if (e && e.morte) morti++;
+      if (U) { valide++; if (az[0] === 'r') rotazioniFatte++; T = U; if (GR.vinto(L, T)) vittorie++; }
+    }
+  }
+  assert.ok(morti > 200 && valide > 3000 && rotazioniFatte > 800, 'troppo poca varietà nei casi: ' + [morti, valide, rotazioniFatte]);
+  bene('motore = riferimento col mondo ruotato davvero: ' + stanze + ' stanze, ' + azioni + ' azioni a caso (' + valide + ' valide, ' + rotazioniFatte + ' rotazioni, ' + morti + ' morti, ' + vittorie + ' arrivi sull\'uscita con tutte le monete)');
 }
 
-/* ---------- 5. solver contro una BFS scritta in modo indipendente ---------- */
+/* ---------- 4. solver contro una ricerca indipendente ---------- */
+/* Ricerca a stringhe: per ogni sequenza di rotazioni (2^k) si vede se esiste un modo di camminare tra una e l'altra
+   che porta alla vittoria. Usa solo il riferimento. Restituisce quante sequenze di lunghezza k vincono. */
+function vincenti(def, k) {
+  const { L, S } = GR.carica(Object.assign({}, def, { rotazioni: undefined }));
+  const S0 = GR.assesta(L, S).S;
+  const chiusura = insieme => {
+    const visti = new Map(insieme.map(s => [GR.chiave(s), s])), coda = [...visti.values()];
+    while (coda.length) { const s = coda.pop(); for (const az of ['m:-', 'm:+']) { const r = riferimento(L, s, az); if (r && r.S) { const q = GR.chiave(r.S); if (!visti.has(q)) { visti.set(q, r.S); coda.push(r.S); } } } }
+    return [...visti.values()];
+  };
+  let n = 0;
+  for (let m = 0; m < (1 << k); m++) {
+    let ins = chiusura([S0]);
+    for (let i = 0; i < k; i++) {
+      const az = (m >> i) & 1 ? 'r:+' : 'r:-', nuovi = [];
+      for (const s of ins) { const r = riferimento(L, s, az); if (r && r.S) nuovi.push(r.S); }
+      ins = chiusura(nuovi); if (!ins.length) break;
+    }
+    if (ins.some(s => GR.vinto(L, s))) n++;
+  }
+  return n;
+}
 {
   let confrontati = 0, risolti = 0;
-  for (let t = 0; t < 120; t++) {
-    const mappa0 = stanza(6 + ri(3), 5 + ri(3), .2 + rnd() * .15, ri(3));
-    if (!mappa0) continue;
-    const { L, S } = GR.carica({ id: 'b' + t, mappa: mappa0 });
-    const S0 = GR.assesta(L, S).S;
-    const mm = mappa0.map(r => r.replace(/[@B]/g, '.')); const put = (x, y, c) => { mm[y] = mm[y].slice(0, x) + c + mm[y].slice(x + 1); };
-    put(S0.p[0], S0.p[1], '@'); S0.b.forEach(q => put(q[0], q[1], 'B'));
-    if (!mm.join('').includes('E')) continue;
-    const def = { id: 'b' + t, mappa: mm };
-    if (GR.valida(def).length) continue;
-    const mio = risolvi(def, 5e4);
-    if (mio.troppi) continue;
-    // BFS indipendente sul riferimento
-    const R = rif(mm), exit = (() => { for (let y = 0; y < mm.length; y++) { const x = mm[y].indexOf('E'); if (x >= 0) return { x, y }; } })();
-    const st0 = R.assestaRif(R.inizio('giu'));
-    const vistiR = new Set([R.chiaveRif(st0)]); let fr = [st0], d = 0, trovato = null;
-    const vince = st => st.p.x === exit.x && st.p.y === exit.y;
-    if (vince(st0)) trovato = 0;
-    while (trovato == null && fr.length && d < 40) {
-      d++; const nx = [];
-      for (const st of fr) for (const az of GR.AZIONI) {
-        const n = R.applicaRif(st, az); if (!n) continue;
-        const k = R.chiaveRif(n); if (vistiR.has(k)) continue; vistiR.add(k); nx.push(n);
-        if (vince(n)) trovato = d;
-      }
-      fr = nx;
+  for (let n = 0; n < 160; n++) {
+    const def = stanzaCasuale();
+    const r = risolvi(def, { maxRot: 5 });
+    if (r.minimo == null) {
+      // il solver dice «non entro 5 rotazioni»: la ricerca indipendente deve essere d'accordo per ogni k ≤ 5
+      for (let k = 0; k <= 5; k++) assert.strictEqual(vincenti(def, k), 0, 'il solver non trova ma esiste una soluzione di ' + k + ' rotazioni: ' + def.mappa.join('/') + ' ' + def.gravita);
+    } else {
+      risolti++;
+      for (let k = 0; k < r.minimo; k++) assert.strictEqual(vincenti(def, k), 0, 'il solver dice minimo ' + r.minimo + ' ma ce n\'è una da ' + k + ': ' + def.mappa.join('/'));
+      assert.strictEqual(vincenti(def, r.minimo), r.modi, 'modi diversi (' + r.modi + ') in ' + def.mappa.join('/') + ' ' + def.gravita);
+      // il percorso trovato vince davvero, passo per passo, anche nel riferimento
+      const { L, S } = GR.carica(Object.assign({}, def, { rotazioni: undefined }));
+      let T = GR.assesta(L, S).S, rot = 0;
+      for (const az of r.percorso) { const u = riferimento(L, T, az); assert.ok(u && u.S, 'percorso non valido nel riferimento'); T = u.S; if (az[0] === 'r') rot++; }
+      assert.ok(GR.vinto(L, T) && rot === r.minimo, 'il percorso non vince o usa troppe rotazioni');
     }
-    assert.strictEqual(mio.minimo, trovato, 'minimo di azioni diverso in ' + mm.join('/'));
-    confrontati++; if (trovato != null) risolti++;
-    if (mio.minimo != null) {         // il percorso del solver, rigiocato, vince davvero e ha la lunghezza del minimo
-      let T = S0; const { L: L2, S: S2 } = GR.carica(def); T = GR.assesta(L2, S2).S;
-      for (const a of mio.percorso) T = GR.applica(L2, T, a).S;
-      assert.ok(GR.vinto(L2, T)); assert.strictEqual(mio.percorso.length, mio.minimo);
-    }
+    confrontati++;
   }
-  assert.ok(confrontati >= 80 && risolti >= 20, 'pochi casi: ' + confrontati + '/' + risolti);
-  bene(`solver contro BFS indipendente su ${confrontati} stanze (${risolti} risolvibili): stesso minimo e percorso rigiocato vincente`);
+  assert.ok(risolti >= 20, 'poche stanze risolvibili per fidarsi del confronto: ' + risolti);
+  bene('solver: minimo di rotazioni e numero di modi = ricerca indipendente a stringhe, su ' + confrontati + ' stanze a caso (' + risolti + ' risolvibili); il percorso trovato vince nel riferimento');
 }
 
-/* ---------- 6. i livelli veri ---------- */
+/* ---------- 5. i livelli ---------- */
 {
-  assert.ok(LIVELLI.length >= 6);
-  const ids = new Set(), capitoli = new Set(CAPITOLI.map(c => c.id)); assert.strictEqual(capitoli.size, CAPITOLI.length);
+  const visti = new Set();
+  assert.ok(LIVELLI.length >= 1 && CAPITOLI.length >= 1);
   for (const def of LIVELLI) {
-    assert.ok(!ids.has(def.id), 'id doppio ' + def.id); ids.add(def.id);
-    assert.ok(capitoli.has(def.capitolo), 'capitolo sconosciuto in ' + def.id);
-    assert.deepStrictEqual(GR.valida(def), [], 'livello non valido: ' + def.id);
+    assert.ok(!visti.has(def.id), 'id doppio ' + def.id); visti.add(def.id);
+    assert.ok(CAPITOLI.some(c => c.id === def.capitolo), def.id + ': capitolo sconosciuto');
+    assert.deepStrictEqual(GR.valida(def), [], def.id + ' non valido');
+    assert.ok(Number.isInteger(def.rotazioni), def.id + ': serve il budget di rotazioni');
     const r = risolvi(def);
-    assert.notStrictEqual(r.minimo, null, def.id + ' non si risolve');
-    // il percorso trovato, rigiocato con il riferimento scritto da zero, porta davvero all'uscita
-    const R = rif(def.mappa); let st = R.assestaRif(R.inizio(def.gravita || 'giu'));
-    for (const a of r.percorso) { st = R.applicaRif(st, a); assert.ok(st, def.id + ': azione non valida nel riferimento'); }
-    const ex = def.mappa.map((row, y) => [row.indexOf('E'), y]).find(q => q[0] >= 0);
-    assert.ok(st.p.x === ex[0] && st.p.y === ex[1], def.id + ': il riferimento non arriva all’uscita');
-    assert.ok(r.minimo >= 1, def.id);
+    assert.ok(r.minimo != null, def.id + ' non si risolve');
+    assert.ok(def.rotazioni >= r.minimo, def.id + ': budget ' + def.rotazioni + ' sotto il minimo ' + r.minimo);
+    assert.ok(def.rotazioni <= r.minimo + 2, def.id + ': budget troppo largo (' + def.rotazioni + ' su un minimo di ' + r.minimo + ')');
+    // il percorso del solver, rigiocato col motore con il budget del livello, vince
+    const { L, S } = GR.carica(def); let T = GR.assesta(L, S).S;
+    for (const az of r.percorso) { const u = GR.applica(L, T, az); assert.ok(u && !u.morte, def.id + ': percorso del solver non valido'); T = u.S; }
+    assert.ok(GR.vinto(L, T), def.id + ': il percorso non vince');
   }
-  bene(`${LIVELLI.length} livelli: id unici, capitoli noti, mappe valide, tutti risolvibili e la soluzione regge anche col riferimento`);
+  bene('livelli: ' + LIVELLI.length + ' validi, risolvibili, con budget da minimo a minimo+2 e il percorso del solver che vince col budget');
 }
 
-console.log(`\n${ok} prove passate`);
+console.log('\n' + ok + ' gruppi di prove ok');

@@ -20,13 +20,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* GRAVITÀ. Blu notte e antracite per lo sfondo, avorio per pareti e griglia, rosso corallo per quello che si
-   tocca o segnala (personaggio, blocchi mobili, direzione della gravità). Le forme dicono quello che dicono i
-   colori: cerchio = personaggio, quadrato tratteggiato = blocco mobile, anello = uscita. */
+/* GRAVITÀ. Blu notte e antracite per lo sfondo, avorio per le pareti, rosso corallo per quello che si muove
+   (personaggio, blocchi), oro per le monete, rosa acceso per le punte. Le forme dicono quello che dicono i
+   colori: cerchio = personaggio, quadrato tratteggiato = blocco, anello = uscita, tondino d'oro = moneta,
+   stella a quattro punte = punta. La stanza gira sullo schermo: la gravità punta sempre verso il basso. */
 :root{
-  --notte:#141C2F; --notte-2:#1B2540; --pav:#1F2A47; --griglia:rgba(234,223,198,.08);
-  --avorio:#EADFC6; --avorio-2:#B9AE95; --corallo:#F0654F; --corallo-2:#FF8A78;
-  --testo:#ECE7DC; --tenue:#97A3BA; --oro:#D8A84A; --riga:rgba(234,223,198,.14);
+  --notte:#141C2F; --notte-2:#1B2540; --pav:#212D4D; --griglia:rgba(234,223,198,.07);
+  --avorio:#EADFC6; --corallo:#F0654F; --corallo-2:#FF8A78; --oro:#D8A84A; --punta:#FF4D73; --cielo:#4FC3F7;
+  --testo:#ECE7DC; --tenue:#97A3BA; --riga:rgba(234,223,198,.14);
   --display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif;
   --ui:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
@@ -45,12 +46,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .linkbtn{flex:none;border:0;background:none;padding:8px 0;color:var(--tenue);font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-width:48px;text-align:right}
 .linkbtn.armato{color:var(--corallo-2)}
 
-/* HUB */
+/* ELENCO */
 .scorri{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
 .colonna{max-width:460px;margin:0 auto;padding:6px 16px 28px}
 .marca{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
 .marca svg{width:62px;height:62px;flex:none}
-.beta{font-family:var(--corpo,inherit);font-size:11px;font-weight:700;letter-spacing:.12em;vertical-align:middle;padding:2px 7px;border:1px solid var(--oro);border-radius:99px;color:var(--oro);margin-left:6px}
+.beta{font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.12em;vertical-align:middle;padding:2px 7px;border:1px solid var(--cielo);border-radius:99px;color:var(--cielo);margin-left:6px}
 h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
 .lede{margin:5px 0 0;color:var(--tenue);font-size:14.5px;line-height:1.35}
 .cap{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px}
@@ -66,42 +67,73 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .liv.fatto{border-color:rgba(240,101,79,.55)}
 .liv.chiuso{opacity:.38;cursor:default}
 .liv.chiuso .nm::before{content:'🔒 '}
+.demo3d{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 0;padding:14px 16px;border:1px dashed rgba(79,195,247,.5);border-radius:16px;color:var(--testo);text-decoration:none;background:rgba(79,195,247,.06)}
+.demo3d b{font-family:var(--display);font-size:17px}
+.demo3d span{display:block;font-size:13px;color:var(--tenue);margin-top:2px}
+.demo3d i{font-style:normal;font-size:22px;color:var(--cielo)}
 
 /* GIOCO */
 .stato{flex:none;min-height:34px;padding:0 20px;text-align:center;font-size:14px;line-height:1.3;color:var(--tenue);display:flex;align-items:center;justify-content:center}
-.stanza{flex:1;min-height:0;padding:4px 16px;display:flex}
-.stanza svg{width:100%;height:100%;display:block;overflow:visible}
-.pav{fill:var(--pav);stroke:var(--griglia);stroke-width:.02}
+.stato.avviso{color:var(--corallo-2);font-weight:700}
+.scena{position:relative;flex:1;min-height:0;touch-action:none;overflow:hidden}
+.mondo{position:absolute;left:50%;top:50%;transform-origin:50% 50%;will-change:transform}
+.mondo.anim{transition:transform .38s cubic-bezier(.45,.05,.25,1)}
+.mondo svg{display:block;width:100%;height:100%;overflow:visible}
+.pav{fill:var(--pav);stroke:var(--griglia);stroke-width:.03}
 .muro{fill:var(--avorio)}
 .fissoX{stroke:var(--notte);stroke-width:.07;stroke-linecap:round;opacity:.7}
-.el{transition:transform .075s linear}
-.ante{fill:none;stroke:var(--avorio);stroke-width:.07}
-.ante2{fill:var(--avorio);opacity:.9;transition:fill .2s}
+.buco{stroke:var(--punta);stroke-width:.08;stroke-dasharray:.16 .14;stroke-linecap:round;opacity:.75;fill:none}
+.el{transition:transform .07s linear}
+.ante{fill:none;stroke:var(--avorio);stroke-width:.07;transition:stroke .2s,stroke-dasharray .2s,opacity .2s}
+.ante2{fill:var(--avorio);opacity:.9;transition:fill .2s,opacity .2s}
+.esce.chiusa .ante{stroke-dasharray:.12 .1;opacity:.5}
+.esce.chiusa .ante2{opacity:.25}
+.esce.aperta .ante2{fill:var(--cielo)}
+.esce.aperta .ante{stroke:var(--cielo)}
 .esce.vinta .ante2{fill:var(--corallo)}
+.esce.vinta .ante{stroke:var(--corallo)}
+.moneta .m1{fill:var(--oro)}
+.moneta .m2{fill:none;stroke:#7A5B1F;stroke-width:.05}
+.moneta{transition:opacity .2s,transform .2s;transform-box:fill-box;transform-origin:center}
+.moneta.presa{opacity:0;transform:scale(1.6)}
+.punta{fill:var(--punta)}
 .blocco .corpo{fill:var(--notte);stroke:var(--corallo);stroke-width:.07}
 .blocco .tratti{stroke:var(--corallo);stroke-width:.05;stroke-linecap:round;opacity:.8}
+.blocco.perso{opacity:0;transition:transform .07s linear,opacity .3s}
 .gp .corpo{fill:var(--corallo)}
 .gp .occhio{fill:var(--notte)}
-.grav{stroke:var(--corallo);stroke-width:.1;stroke-linecap:round;opacity:.9}
-.gravf{fill:none;stroke:var(--corallo);stroke-width:.1;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 18px}
+.gp{transition:transform .07s linear,opacity .25s}
+.gp.morto{opacity:0}
+.gp.lampo .corpo{fill:var(--punta)}
+.hud{position:absolute;left:0;right:0;top:6px;display:flex;justify-content:space-between;align-items:flex-start;padding:0 14px;pointer-events:none}
+.pips{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
+.pips i{display:block;width:12px;height:12px;border-radius:50%;border:2px solid var(--corallo);background:var(--corallo);transition:background .2s,opacity .2s}
+.pips i.usata{background:transparent;opacity:.45}
+.pips.esaurite{animation:scossa .3s}
+.gettoni{display:flex;gap:6px;align-items:center;font-family:var(--display);font-weight:800;font-size:16px;color:var(--oro)}
+.gettoni i{display:block;width:14px;height:14px;border-radius:50%;background:var(--oro);box-shadow:inset 0 0 0 3px #7A5B1F55}
+.gettoni.fatti{color:var(--cielo)}
+.rotbtn{position:absolute;bottom:8px;width:46px;height:46px;border-radius:50%;border:1px solid var(--riga);background:rgba(27,37,64,.78);display:grid;place-items:center;padding:0;cursor:pointer}
+.rotbtn svg{width:24px;height:24px;stroke:var(--avorio);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rotbtn.sx{left:12px}.rotbtn.dx{right:12px}
+.rotbtn:active{background:#26335A}
+.rotbtn:disabled{opacity:.3}
+.zona{position:relative;flex:none;height:min(26vh,230px);margin:0 12px;border-top:1px solid var(--riga);touch-action:none;display:flex;align-items:center;justify-content:center}
+.guida{text-align:center;color:var(--tenue);font-size:13.5px;line-height:1.5;pointer-events:none;transition:opacity .4s;padding:0 18px}
+.guida b{color:var(--testo)}
+.guida.spenta{opacity:.0}
+.stick{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:2px solid rgba(234,223,198,.35);background:rgba(234,223,198,.06);pointer-events:none;opacity:0;transition:opacity .15s}
+.stick.su{opacity:1}
+.stick .manico{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--corallo);box-shadow:0 2px 12px rgba(240,101,79,.45)}
+.stick .tacca{position:absolute;top:50%;width:10px;height:2px;background:rgba(234,223,198,.3)}
+.stick .tacca.a{left:-18px}.stick .tacca.b{right:-18px}
+.barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 18px 10px}
 .conta{font-size:13.5px;font-weight:700;color:var(--tenue)}
 .conta b{color:var(--testo);font-family:var(--display);font-size:16px}
 .annulla{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.9);padding:9px 16px;font-weight:700;font-size:14px}
 .annulla:disabled{opacity:.35}
-.comandi{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 20px 16px}
-.blocchi{display:flex;flex-direction:column;align-items:center;gap:6px}
-.lab{font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue)}
-.pad{--b:min(58px,calc((100vw - 84px) / 6));display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:repeat(3,var(--b));gap:6px}
-.pad button{display:grid;place-items:center;border:1px solid var(--riga);border-radius:16px;background:rgba(27,37,64,.95);color:var(--avorio);cursor:pointer;padding:0}
-.pad button svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.pad button:active{background:#26335A}
-.pad .su{grid-area:1/2}.pad .sx{grid-area:2/1}.pad .dx{grid-area:2/3}.pad .giu{grid-area:3/2}
-.pad .centro{grid-area:2/2;border:0;background:none}
-#padGrav button{border-color:rgba(240,101,79,.35)}
-#padGrav button.attiva{background:var(--corallo);border-color:var(--corallo);color:var(--notte)}
-#padPasso button.spento{opacity:.28}
-@media (max-height:700px){.pad{--b:min(48px,calc((100vw - 84px) / 6))}}
+@keyframes scossa{20%{transform:translateX(-4px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.scossa{animation:scossa .32s}
 
 /* Risolto */
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,14,26,.72);padding:24px;z-index:10}
@@ -113,7 +145,7 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:16px;margin-top:8px;background:var(--corallo);color:var(--notte);cursor:pointer}
 .btn.sec{background:transparent;border:1px solid var(--riga);color:var(--testo);font-weight:700}
 
-@media (prefers-reduced-motion:reduce){.el{transition:none}}
+@media (prefers-reduced-motion:reduce){.el,.gp,.mondo.anim{transition:none}.scossa,.pips.esaurite{animation:none}}
 </style>
 </head>
 <body>
@@ -131,9 +163,10 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
         <div class="marca">
           <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="14" fill="#1B2540" stroke="rgba(234,223,198,.2)"/>
             <circle cx="32" cy="22" r="9" fill="#F0654F"/><path d="M32 40v14M25 48l7 7 7-7" fill="none" stroke="#EADFC6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><h1>Gravità <span class="beta">beta</span></h1><p class="lede">Non cambi il percorso: cambi la direzione in cui il mondo tira.</p></div>
+          <div><h1>Gravità <span class="beta">beta</span></h1><p class="lede">Ruota il mondo: la gravità ti porta dove serve, ma ogni rotazione costa.</p></div>
         </div>
         <div id="capitoli"></div>
+        <a class="demo3d" href="../gravita3d/"><div><b>Demo in 3D</b><span>Due stanze nello spazio: la gravità ha sei direzioni.</span></div><i>›</i></a>
       </div>
     </div>
   </section>
@@ -146,14 +179,19 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
       <button class="linkbtn" id="ricomincia" type="button">Ricomincia</button>
     </header>
     <div class="stato" id="stato"></div>
-    <div class="stanza" id="stanza"></div>
+    <div class="scena" id="scena">
+      <div class="mondo" id="mondo"></div>
+      <div class="hud"><div class="pips" id="pips"></div><div class="gettoni" id="gettoni"></div></div>
+      <button class="rotbtn sx" id="rotSx" type="button" aria-label="Ruota il mondo in senso antiorario"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4.5h4.5"/></svg></button>
+      <button class="rotbtn dx" id="rotDx" type="button" aria-label="Ruota il mondo in senso orario"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v4.5h-4.5"/></svg></button>
+    </div>
+    <div class="zona" id="zona">
+      <div class="guida" id="guida"><b>Trascina</b> qui per camminare<br>Scorri sulla stanza o ruota con due dita per girare il mondo</div>
+      <div class="stick" id="stick"><div class="tacca a"></div><div class="tacca b"></div><div class="manico" id="manico"></div></div>
+    </div>
     <div class="barra">
       <button class="annulla" id="annulla" type="button" aria-label="Annulla l’ultima azione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annulla</button>
       <div class="conta" id="conta"></div>
-    </div>
-    <div class="comandi">
-      <div class="blocchi"><div class="lab">Passo</div><div class="pad" id="padPasso"></div></div>
-      <div class="blocchi"><div class="lab">Gravità</div><div class="pad" id="padGrav"></div></div>
     </div>
   </section>
 
@@ -175,8 +213,8 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 'use strict';
 /* Dati sul telefono (prefisso gds-, mai localStorage.clear):
    gds-gravita          { liv, az }   il livello aperto e le azioni fatte finora (si pulisce dopo 7 giorni)
-   gds-gravita-storico  { v: 1, t: { idLivello: { m, f } } }   m = meno azioni con cui è stato risolto, f = firma
-                        della mappa: se un livello cambia, il record vecchio non vale più. Resta sempre. */
+   gds-gravita-storico  { v: 1, t: { idLivello: { m, f } } }   m = meno rotazioni con cui è stato risolto, f = firma
+                        della mappa e del budget: se un livello cambia, il record vecchio non vale più. Resta sempre. */
 const K_ST = 'gds-gravita-storico', K_UI = 'gds-gravita';
 const $ = id => document.getElementById(id);
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -184,13 +222,13 @@ const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } c
 const LIV = self.GRAVITA_LIVELLI, CAP = self.GRAVITA_CAPITOLI;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TICK = 75;
+const TICK = 70, GIRO = 380;
 const attesa = ms => new Promise(r => setTimeout(r, ms));
 const el = (tag, attr, padre) => { const e = document.createElementNS(SVGNS, tag); for (const k in attr) e.setAttribute(k, attr[k]); if (padre) padre.appendChild(e); return e; };
 
 /* ---------- progressi ---------- */
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-const firma = def => fnv(def.mappa.join('/') + '|' + (def.gravita || 'giu'));
+const firma = def => fnv(def.mappa.join('/') + '|' + (def.gravita || 'giu') + '|' + def.rotazioni);
 function storico() { const s = leggi(K_ST); return s && s.v === 1 && s.t ? s : { v: 1, t: {} }; }
 function record(def) { const e = storico().t[def.id]; return e && e.f === firma(def) ? e.m : null; }
 function salvaRecord(def, n) {
@@ -201,16 +239,20 @@ function salvaRecord(def, n) {
 const indice = id => LIV.findIndex(l => l.id === id);
 const aperto = i => i === 0 || record(LIV[i - 1]) != null;
 
-/* ---------- disegno ---------- */
-const FR = { sx: 'M15 5 8 12l7 7', dx: 'M9 5l7 7-7 7', su: 'M5 15l7-7 7 7', giu: 'M5 9l7 7 7-7' };
-const freccia = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + FR[d] + '"/></svg>';
-const NOMI = { sx: 'sinistra', dx: 'destra', su: 'su', giu: 'giù' };
-
+/* ---------- disegno dei pezzi (servono sia alla miniatura sia alla stanza) ---------- */
+const PUNTA = 'M.5 .08 L.6 .4 L.92 .5 L.6 .6 L.5 .92 L.4 .6 L.08 .5 L.4 .4 Z';
 function miniatura(def) {
   const { L } = GR.carica(def);
-  let s = '<svg viewBox="-.2 -.2 ' + (L.w + .4) + ' ' + (L.h + .4) + '" aria-hidden="true" preserveAspectRatio="xMidYMid meet">';
-  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.muro[y * L.w + x]) s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="#EADFC6" opacity=".85"/>';
-  s += '<circle cx="' + (L.exit[0] + .5) + '" cy="' + (L.exit[1] + .5) + '" r=".36" fill="none" stroke="#EADFC6" stroke-width=".16"/>';
+  let s = '<svg viewBox="-.3 -.3 ' + (L.w + .6) + ' ' + (L.h + .6) + '" aria-hidden="true" preserveAspectRatio="xMidYMid meet">';
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    const i = y * L.w + x;
+    if (L.muro[i]) s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="#EADFC6" opacity=".85"/>';
+    else if (L.punte[i]) s += '<path transform="translate(' + x + ' ' + y + ')" d="' + PUNTA + '" fill="#FF4D73"/>';
+    else if (L.moneta[i] >= 0) s += '<circle cx="' + (x + .5) + '" cy="' + (y + .5) + '" r=".28" fill="#D8A84A"/>';
+  }
+  const bl = GR.carica(def).S.b;
+  bl.forEach(q => { s += '<rect x="' + (q[0] + .15) + '" y="' + (q[1] + .15) + '" width=".7" height=".7" rx=".1" fill="none" stroke="#F0654F" stroke-width=".14"/>'; });
+  s += '<circle cx="' + (L.exit[0] + .5) + '" cy="' + (L.exit[1] + .5) + '" r=".36" fill="none" stroke="#4FC3F7" stroke-width=".16"/>';
   s += '<circle cx="' + (L.start[0] + .5) + '" cy="' + (L.start[1] + .5) + '" r=".4" fill="#F0654F"/></svg>';
   return s;
 }
@@ -228,7 +270,7 @@ function disegnaHub() {
       const b = document.createElement('button'); b.type = 'button';
       b.className = 'liv' + (m != null ? ' fatto' : '') + (ap ? '' : ' chiuso');
       b.dataset.id = def.id; b.disabled = !ap;
-      b.innerHTML = miniatura(def) + '<div class="n">' + (i + 1) + '</div><div class="nm">' + def.nome + '</div>' + (m != null ? '<div class="ok">✓ ' + m + '</div>' : '');
+      b.innerHTML = miniatura(def) + '<div class="n">' + (i + 1) + '</div><div class="nm">' + def.nome + '</div>' + (m != null ? '<div class="ok">✓ ' + m + '/' + def.rotazioni + '</div>' : '');
       b.addEventListener('click', () => { location.hash = def.id; });
       g.appendChild(b);
     });
@@ -236,160 +278,316 @@ function disegnaHub() {
 }
 
 /* ---------- partita ---------- */
-let G = null;   // { def, i, L, S, storia: [stati], az: [azioni], occ, vinto, svg, giocatore, blocchi: [g], ... }
+/* G = { def, i, L, S, storia: [{ S, ang, tipo }], az: [azioni], ang (gradi: la stanza gira, mai ridotti a 360),
+         occ, vinto, N, giocatore, occhi, blocchi: [g], monete: [g], uscita, vers: contatore per annullare le attese } */
+let G = null;
 
 function costruisci() {
-  const { L } = G, box = $('stanza'); box.textContent = '';
-  const m = .5;
-  const svg = el('svg', { viewBox: (-m) + ' ' + (-m) + ' ' + (L.w + 2 * m) + ' ' + (L.h + 2 * m), preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': 'Stanza' });
+  const { L } = G, box = $('mondo'); box.textContent = '';
+  const N = Math.max(L.w, L.h) + 2;               // un giro di vuoto attorno alla stanza
+  G.N = N;
+  const ox = (N - L.w) / 2, oy = (N - L.h) / 2;
+  const svg = el('svg', { viewBox: '0 0 ' + N + ' ' + N, preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': 'Stanza' });
+  const st = el('g', { transform: 'translate(' + ox + ' ' + oy + ')' }, svg);
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (!L.muro[y * L.w + x]) el('rect', { class: 'pav', x, y, width: 1, height: 1 }, st);
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-    if (!L.muro[y * L.w + x]) el('rect', { class: 'pav', x, y, width: 1, height: 1 }, svg);
+    const i = y * L.w + x;
+    if (!L.muro[i]) continue;
+    el('rect', { class: 'muro', x: x + .03, y: y + .03, width: .94, height: .94, rx: .1 }, st);
+    if (L.fisso[i]) el('path', { class: 'fissoX', d: 'M' + (x + .3) + ' ' + (y + .3) + 'l.4 .4M' + (x + .7) + ' ' + (y + .3) + 'l-.4 .4' }, st);
   }
+  // i buchi sul bordo: sul lato aperto una linea tratteggiata (di là c'è il vuoto)
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-    if (!L.muro[y * L.w + x]) continue;
-    el('rect', { class: 'muro', x: x + .03, y: y + .03, width: .94, height: .94, rx: .1 }, svg);
-    if (L.fisso[y * L.w + x]) { el('path', { class: 'fissoX', d: 'M' + (x + .3) + ' ' + (y + .3) + 'l.4 .4M' + (x + .7) + ' ' + (y + .3) + 'l-.4 .4' }, svg); }
+    if (L.muro[y * L.w + x]) continue;
+    if (x === 0) el('path', { class: 'buco', d: 'M0 ' + y + 'V' + (y + 1) }, st);
+    if (x === L.w - 1) el('path', { class: 'buco', d: 'M' + L.w + ' ' + y + 'V' + (y + 1) }, st);
+    if (y === 0) el('path', { class: 'buco', d: 'M' + x + ' 0H' + (x + 1) }, st);
+    if (y === L.h - 1) el('path', { class: 'buco', d: 'M' + x + ' ' + L.h + 'H' + (x + 1) }, st);
   }
-  const uscita = el('g', { class: 'esce' }, svg);
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.punte[y * L.w + x]) el('path', { class: 'punta', d: PUNTA, transform: 'translate(' + x + ' ' + y + ')' }, st);
+  const uscita = el('g', { class: 'esce chiusa' }, st);
   el('circle', { class: 'ante', cx: L.exit[0] + .5, cy: L.exit[1] + .5, r: .34 }, uscita);
   el('circle', { class: 'ante2', cx: L.exit[0] + .5, cy: L.exit[1] + .5, r: .15 }, uscita);
   G.uscita = uscita;
-  G.grav = el('g', {}, svg);
+  G.monete = L.monete.map(q => {
+    const g = el('g', { class: 'moneta' }, st);
+    el('circle', { class: 'm1', cx: q[0] + .5, cy: q[1] + .5, r: .26 }, g);
+    el('circle', { class: 'm2', cx: q[0] + .5, cy: q[1] + .5, r: .15 }, g);
+    return g;
+  });
   G.blocchi = G.S.b.map(() => {
-    const g = el('g', { class: 'el blocco' }, svg);
+    const g = el('g', { class: 'el blocco' }, st);
     el('rect', { class: 'corpo', x: .17, y: .17, width: .66, height: .66, rx: .09 }, g);
     el('path', { class: 'tratti', d: 'M.3 .5h.4M.5 .3v.4' }, g);
     return g;
   });
-  const gp = el('g', { class: 'el gp' }, svg);
+  const gp = el('g', { class: 'el gp' }, st);
   el('circle', { class: 'corpo', cx: .5, cy: .5, r: .34 }, gp);
   G.occhi = [el('circle', { class: 'occhio', r: .06 }, gp), el('circle', { class: 'occhio', r: .06 }, gp)];
   G.giocatore = gp;
-  box.appendChild(svg); G.svg = svg;
+  box.appendChild(svg);
+  adatta();
 }
 
-const mv = (g, x, y) => { g.style.transform = 'translate(' + x + 'px,' + y + 'px)'; };
+/* La stanza è un quadrato che sta nella scena e gira attorno al suo centro. */
+function adatta() {
+  if (!G) return;
+  const sc = $('scena'), lato = Math.max(120, Math.min(sc.clientWidth - 8, sc.clientHeight - 8));
+  const m = $('mondo'); m.style.width = m.style.height = lato + 'px'; m.style.marginLeft = m.style.marginTop = (-lato / 2) + 'px';
+  m.style.transform = 'rotate(' + G.ang + 'deg)';
+}
+addEventListener('resize', adatta);
 
-function indicatoreGravita(d) {
-  const { L } = G, g = G.grav; g.textContent = '';
-  const o = .22, w = L.w, h = L.h, L2 = Math.min(w, h) * .18;
-  const cx = w / 2, cy = h / 2;
-  if (d === 'giu') { el('path', { class: 'grav', d: 'M' + (cx - 1.1) + ' ' + (h + o) + 'H' + (cx + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (cx - .3) + ' ' + (h + o + .32) + 'l.3 .3 .3 -.3' }, g); }
-  if (d === 'su') { el('path', { class: 'grav', d: 'M' + (cx - 1.1) + ' ' + (-o) + 'H' + (cx + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (cx - .3) + ' ' + (-o - .32) + 'l.3 -.3 .3 .3' }, g); }
-  if (d === 'sx') { el('path', { class: 'grav', d: 'M' + (-o) + ' ' + (cy - 1.1) + 'V' + (cy + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (-o - .32) + ' ' + (cy - .3) + 'l-.3 .3 .3 .3' }, g); }
-  if (d === 'dx') { el('path', { class: 'grav', d: 'M' + (w + o) + ' ' + (cy - 1.1) + 'V' + (cy + 1.1) }, g); el('path', { class: 'gravf', d: 'M' + (w + o + .32) + ' ' + (cy - .3) + 'l.3 .3 -.3 .3' }, g); }
+const mv = (g, x, y) => { g.style.transform = 'translate(' + x + 'px,' + y + 'px)'; };
+function ruotaMondo(ang, anima) {
+  const m = $('mondo');
+  m.classList.toggle('anim', !!anima && !ridotto);
+  m.style.transform = 'rotate(' + ang + 'deg)';
 }
 
 function mostra(S) {
+  const { L } = G;
   mv(G.giocatore, S.p[0], S.p[1]);
-  S.b.forEach((q, i) => mv(G.blocchi[i], q[0], q[1]));
-  // il personaggio guarda dalla parte in cui cade
+  S.b.forEach((q, i) => {
+    mv(G.blocchi[i], q[0], q[1]);
+    G.blocchi[i].classList.toggle('perso', !GR.dentro(L, q[0], q[1]));
+  });
+  // il personaggio guarda dalla parte in cui cade (nella stanza: la stanza gira, quindi sta già «in basso» sullo schermo)
   const [gx, gy] = GR.DIR[S.g], px = -gy, py = gx;
   G.occhi.forEach((o, i) => { const s = i ? 1 : -1; o.setAttribute('cx', .5 + gx * .11 + px * .12 * s); o.setAttribute('cy', .5 + gy * .11 + py * .12 * s); });
-  if (G.gravMostrata !== S.g) { indicatoreGravita(S.g); G.gravMostrata = S.g; }
-  document.querySelectorAll('#padGrav button').forEach(b => b.classList.toggle('attiva', b.dataset.d === S.g));
-  document.querySelectorAll('#padPasso button[data-d]').forEach(b => b.classList.toggle('spento', GR.asse(b.dataset.d) === GR.asse(S.g)));
+  L.monete.forEach((q, i) => G.monete[i].classList.toggle('presa', !!((S.c >> i) & 1)));
+  const tutte = S.c === L.tutte;
+  G.uscita.classList.toggle('chiusa', !tutte); G.uscita.classList.toggle('aperta', tutte);
 }
 
-function aggiornaConta() {
-  const r = record(G.def);
-  $('conta').innerHTML = '<b>' + G.az.length + '</b> ' + (G.az.length === 1 ? 'azione' : 'azioni') + (r != null ? ' · record <b>' + r + '</b>' : '');
+function aggiornaHud() {
+  const { L, S } = G, bud = L.budget;
+  const p = $('pips'); p.textContent = '';
+  if (bud != null) {
+    const t = document.createElement('span'); t.textContent = 'Rotazioni'; p.appendChild(t);
+    for (let i = 0; i < bud; i++) { const d = document.createElement('i'); if (i < S.r) d.className = 'usata'; p.appendChild(d); }
+  }
+  const gt = $('gettoni'); gt.textContent = '';
+  if (L.monete.length) {
+    const n = L.monete.reduce((a, q, i) => a + ((S.c >> i) & 1), 0);
+    gt.className = 'gettoni' + (n === L.monete.length ? ' fatti' : '');
+    gt.innerHTML = '<i></i><span>' + n + '/' + L.monete.length + '</span>';
+  }
+  $('conta').innerHTML = '<b>' + S.r + '</b> ' + (S.r === 1 ? 'rotazione' : 'rotazioni') + (record(G.def) != null ? ' · record <b>' + record(G.def) + '</b>' : '');
   $('annulla').disabled = !G.storia.length || G.occ;
   G.uscita.classList.toggle('vinta', G.vinto);
+  $('rotSx').disabled = $('rotDx').disabled = false;
 }
 
-function salvaUi() { scrivi(K_UI, { liv: G.def.id, az: G.vinto ? [] : G.az }); }
+function messaggio(testo, avviso) {
+  const s = $('stato'); clearTimeout(messaggio.t);
+  s.textContent = testo; s.classList.toggle('avviso', !!avviso);
+  if (avviso) messaggio.t = setTimeout(() => { if (G) { s.textContent = G.def.nota || ''; s.classList.remove('avviso'); } }, 1600);
+}
+
+function salvaUi() { scrivi(K_UI, { liv: G.def.id, az: G.vinto ? [] : G.az.slice(-600) }); }
 
 function apri(id) {
   const i = indice(id);
   if (i < 0 || !aperto(i)) { location.hash = ''; return; }
   const def = LIV[i], { L, S } = GR.carica(def);
-  G = { def, i, L, S: GR.assesta(L, S).S, storia: [], az: [], occ: false, vinto: false, gravMostrata: null };
+  G = { def, i, L, S: GR.assesta(L, S).S, storia: [], az: [], ang: 0, occ: false, vinto: false, vers: 0 };
   $('hub').hidden = true; $('gioco').hidden = false; $('fine').hidden = true;
   if (window.gdsAppare) gdsAppare($('gioco'));
   $('titolo').innerHTML = def.nome + '<small>Livello ' + (i + 1) + '</small>';
-  $('stato').textContent = def.nota || '';
+  $('stato').textContent = def.nota || ''; $('stato').classList.remove('avviso');
   costruisci();
-  // riprende le azioni già fatte (si controlla che siano ancora valide)
+  // riprende le azioni già fatte (si controlla che siano ancora valide e non mortali)
   const u = leggi(K_UI);
   if (u && u.liv === id && Array.isArray(u.az)) {
-    for (const a of u.az) { const r = GR.applica(G.L, G.S, a); if (!r) break; G.storia.push(G.S); G.az.push(a); G.S = r.S; }
+    for (const a of u.az) {
+      const r = GR.applica(G.L, G.S, a); if (!r || r.morte) break;
+      G.storia.push({ S: G.S, ang: G.ang, tipo: a[0] }); G.az.push(a);
+      if (a[0] === 'r') G.ang += a === 'r:+' ? 90 : -90;
+      G.S = r.S;
+    }
   }
   G.vinto = GR.vinto(G.L, G.S);
-  mostra(G.S); aggiornaConta(); salvaUi();
+  adatta(); mostra(G.S); aggiornaHud(); salvaUi();
   // la prima apertura non anima: i pezzi stanno già al loro posto
-  G.giocatore.style.transition = 'none'; G.blocchi.forEach(b => b.style.transition = 'none');
-  requestAnimationFrame(() => requestAnimationFrame(() => { G.giocatore.style.transition = ''; G.blocchi.forEach(b => b.style.transition = ''); }));
+  const tutti = [G.giocatore].concat(G.blocchi);
+  tutti.forEach(b => b.style.transition = 'none');
+  requestAnimationFrame(() => requestAnimationFrame(() => tutti.forEach(b => b.style.transition = '')));
+  $('guida').classList.toggle('spenta', G.az.length > 0);
   if (G.vinto) fine(false);
 }
 
 function urto(az) {
-  const d = az.slice(2), [dx, dy] = GR.DIR[d], p = G.S.p;
   if (ridotto || !G.giocatore.animate) return;
+  const [dx, dy] = GR.DIR[az === 'm:+' ? GR.destraDi(G.S.g) : GR.sinistraDi(G.S.g)], p = G.S.p;
   G.giocatore.animate([{ transform: 'translate(' + p[0] + 'px,' + p[1] + 'px)' }, { transform: 'translate(' + (p[0] + dx * .14) + 'px,' + (p[1] + dy * .14) + 'px)' }, { transform: 'translate(' + p[0] + 'px,' + p[1] + 'px)' }], { duration: 160, easing: 'ease-out' });
 }
 
+/* Esegue un'azione con le sue animazioni. Restituisce true se è stata eseguita (anche se il personaggio è morto). */
 async function agisci(az) {
-  if (!G || G.occ || G.vinto) return;
+  if (!G || G.occ || G.vinto) return false;
   const r = GR.applica(G.L, G.S, az);
-  if (!r) { if (az[0] === 'm' && GR.asse(az.slice(2)) !== GR.asse(G.S.g)) urto(az); return; }
-  G.occ = true;
-  G.storia.push(G.S); G.az.push(az);
-  const mia = G;
-  for (const p of r.passi) { mostra(p); if (!ridotto) await attesa(TICK); if (G !== mia) return; }
+  if (!r) {
+    if (az[0] === 'm') urto(az);
+    else { const p = $('pips'); p.classList.remove('esaurite'); void p.offsetWidth; p.classList.add('esaurite'); messaggio('Rotazioni finite: puoi ancora camminare, oppure annulla.', true); }
+    return false;
+  }
+  G.occ = true; $('guida').classList.add('spenta');
+  const mia = G, v = ++G.vers, prima = G.S, angPrima = G.ang;
+  if (r.tipo === 'rotazione') {
+    G.ang += az === 'r:+' ? 90 : -90;
+    ruotaMondo(G.ang, true);
+    if (!ridotto) await attesa(GIRO);
+    if (G !== mia || G.vers !== v) return false;
+  }
+  for (const p of r.passi) { mostra(p); if (!ridotto) await attesa(TICK); if (G !== mia || G.vers !== v) return false; }
+  if (r.morte) {
+    camminata.dir = 0;                              // dopo una morte il joystick va rimesso
+    G.giocatore.classList.add(r.morte === 'vuoto' ? 'morto' : 'lampo');
+    messaggio(r.morte === 'vuoto' ? 'Sei caduto nel vuoto.' : 'Una punta!', true);
+    if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+    $('mondo').classList.remove('scossa'); void $('mondo').offsetWidth; $('mondo').classList.add('scossa');
+    await attesa(ridotto ? 0 : 520);
+    if (G !== mia || G.vers !== v) return false;
+    G.giocatore.classList.remove('morto', 'lampo');
+    G.giocatore.style.transition = 'none'; G.blocchi.forEach(b => b.style.transition = 'none');
+    G.ang = angPrima; ruotaMondo(G.ang, r.tipo === 'rotazione');
+    mostra(prima);
+    requestAnimationFrame(() => requestAnimationFrame(() => { G.giocatore.style.transition = ''; G.blocchi.forEach(b => b.style.transition = ''); }));
+    G.occ = false; aggiornaHud();
+    return true;
+  }
+  G.storia.push({ S: prima, ang: angPrima, tipo: az[0] }); G.az.push(az);
   G.S = r.S; mostra(G.S);
   G.vinto = GR.vinto(G.L, G.S);
   G.occ = false;
-  aggiornaConta(); salvaUi();
-  if (G.vinto) { await attesa(ridotto ? 0 : 260); if (G === mia) fine(true); }
+  aggiornaHud(); salvaUi();
+  if (G.vinto) { await attesa(ridotto ? 0 : 280); if (G === mia) fine(true); }
+  return true;
 }
 
+/* Annulla: toglie l'ultima rotazione, oppure tutta l'ultima camminata (i passi di fila contano come uno). */
 function annulla() {
   if (!G || G.occ || !G.storia.length) return;
-  G.S = G.storia.pop(); G.az.pop(); G.vinto = false;
-  mostra(G.S); aggiornaConta(); salvaUi();
+  let e = G.storia.pop(); G.az.pop();
+  if (e.tipo === 'm') while (G.storia.length && G.storia[G.storia.length - 1].tipo === 'm') { e = G.storia.pop(); G.az.pop(); }
+  G.vers++;
+  const giro = G.ang !== e.ang;
+  G.S = e.S; G.ang = e.ang; G.vinto = false;
+  $('fine').hidden = true;
+  ruotaMondo(G.ang, giro); mostra(G.S); aggiornaHud(); salvaUi();
 }
 
 function ricomincia() {
   if (!G || G.occ) return;
+  G.vers++;
   G.storia = []; G.az = []; G.vinto = false;
+  const giro = G.ang !== 0; G.ang = 0;
   const { L, S } = GR.carica(G.def); G.S = GR.assesta(L, S).S;
   $('fine').hidden = true;
-  mostra(G.S); aggiornaConta(); salvaUi();
+  ruotaMondo(0, giro); mostra(G.S); aggiornaHud(); salvaUi();
 }
 
 function fine(nuovo) {
-  const n = G.az.length;
+  const n = G.S.r, bud = G.def.rotazioni;
   const migliore = nuovo ? salvaRecord(G.def, n) : false;
   const rec = record(G.def);
-  $('fineTesto').innerHTML = 'In <b>' + n + '</b> ' + (n === 1 ? 'azione' : 'azioni') + '.' + (migliore && rec === n ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
-  const ultimo = G.i >= LIV.length - 1;
-  $('avanti').hidden = ultimo;
+  $('fineTesto').innerHTML = 'In <b>' + n + '</b> ' + (n === 1 ? 'rotazione' : 'rotazioni') + ' su ' + bud + '.' + (migliore && rec === n && n < bud ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
+  $('avanti').hidden = G.i >= LIV.length - 1;
   $('fine').hidden = false;
-  salvaUi(); aggiornaConta();
+  salvaUi(); aggiornaHud();
 }
 
-/* ---------- comandi ---------- */
-function costruisciPad() {
-  const mk = (box, tipo) => {
-    box.textContent = '';
-    ['su', 'sx', 'dx', 'giu'].forEach(d => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = d; b.dataset.d = d;
-      b.setAttribute('aria-label', (tipo === 'm' ? 'Passo a ' : 'Gravità verso ') + NOMI[d]);
-      b.innerHTML = freccia(d);
-      b.addEventListener('click', () => agisci(tipo + ':' + d));
-      box.appendChild(b);
-    });
-    const c = document.createElement('div'); c.className = 'centro'; box.appendChild(c);
-  };
-  mk($('padPasso'), 'm'); mk($('padGrav'), 'g');
+/* ---------- comandi: un solo gesto per camminare, un gesto per girare il mondo ---------- */
+const ruota = verso => agisci(verso > 0 ? 'r:+' : 'r:-');
+let camminata = { dir: 0, forza: 0, attivo: false, sveglia: null };
+/* Cammina finché il dito resta fuori dal centro del joystick: più è lontano, più va veloce.
+   Tra un passo e l'altro si dorme, ma un nuovo comando sveglia subito (due tocchi di tastiera veloci fanno due passi). */
+const dormi = ms => new Promise(r => { camminata.sveglia = r; setTimeout(r, ms); });
+async function cammina() {
+  if (camminata.attivo) { if (camminata.sveglia) camminata.sveglia(); return; }
+  camminata.attivo = true;
+  try {
+    while (camminata.dir) {
+      const lontano = Math.abs(camminata.forza) > .7;
+      await agisci(camminata.dir > 0 ? 'm:+' : 'm:-');
+      await dormi(lontano ? 70 : 140);
+    }
+  } finally { camminata.attivo = false; camminata.sveglia = null; }
 }
-const TASTI = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu' };
+
+(function comandi() {
+  const zona = $('zona'), stick = $('stick'), manico = $('manico'), scena = $('scena');
+  const R = 46, MORTA = 12;
+  let dita = null;                       // il dito del joystick: { id, ox }
+  const punto = (e, el) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+  zona.addEventListener('pointerdown', e => {
+    if (!G || $('gioco').hidden || dita) return;
+    zona.setPointerCapture(e.pointerId);
+    const [x, y] = punto(e, zona);
+    dita = { id: e.pointerId, ox: x };
+    stick.style.left = x + 'px'; stick.style.top = y + 'px'; stick.classList.add('su'); manico.style.transform = '';
+    $('guida').classList.add('spenta');
+  });
+  zona.addEventListener('pointermove', e => {
+    if (!dita || e.pointerId !== dita.id) return;
+    const [x] = punto(e, zona);
+    let dx = x - dita.ox;
+    if (Math.abs(dx) > R) { dita.ox += dx - Math.sign(dx) * R; dx = Math.sign(dx) * R; stick.style.left = dita.ox + 'px'; }   // il joystick segue il dito: invertire è facile
+    manico.style.transform = 'translateX(' + dx + 'px)';
+    camminata.dir = Math.abs(dx) < MORTA ? 0 : Math.sign(dx);
+    camminata.forza = dx / R;
+    if (camminata.dir) cammina();
+  });
+  const fineDito = e => { if (!dita || e.pointerId !== dita.id) return; dita = null; camminata.dir = 0; stick.classList.remove('su'); manico.style.transform = ''; };
+  zona.addEventListener('pointerup', fineDito); zona.addEventListener('pointercancel', fineDito);
+
+  /* scorrere sulla stanza (verso destra = senso orario, come girare una ruota) oppure, tenendo il joystick con un dito,
+     toccare l'altro lato della scena con l'altro pollice: sinistra = antiorario, destra = orario */
+  const scorri = new Map();
+  scena.addEventListener('pointerdown', e => {
+    if (!G || $('gioco').hidden || e.target.closest('.rotbtn')) return;
+    if (dita) { const [x] = punto(e, scena); ruota(x < scena.clientWidth / 2 ? -1 : 1); return; }
+    scena.setPointerCapture(e.pointerId);
+    scorri.set(e.pointerId, { x: e.clientX, y: e.clientY, usato: false });
+    if (scorri.size === 2) { const [a, b] = [...scorri.values()]; scorri.twist = { ang: Math.atan2(b.y - a.y, b.x - a.x), usato: false }; }
+  });
+  scena.addEventListener('pointermove', e => {
+    const s = scorri.get(e.pointerId); if (!s) return;
+    s.x2 = e.clientX; s.y2 = e.clientY;
+    if (scorri.size === 2) {                                       // due dita: ruotare le dita ruota il mondo
+      const [a, b] = [...scorri.values()];
+      const ax = a.x2 == null ? a.x : a.x2, ay = a.y2 == null ? a.y : a.y2, bx = b.x2 == null ? b.x : b.x2, by = b.y2 == null ? b.y : b.y2;
+      let d = Math.atan2(by - ay, bx - ax) - scorri.twist.ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (!scorri.twist.usato && Math.abs(d) > .62) { scorri.twist.usato = true; scorri.forEach(q => q.usato = true); ruota(d > 0 ? 1 : -1); }
+      return;
+    }
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.usato && Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) { s.usato = true; ruota(dx > 0 ? 1 : -1); }
+  });
+  const fineScorri = e => { scorri.delete(e.pointerId); if (scorri.size < 2) delete scorri.twist; };
+  scena.addEventListener('pointerup', fineScorri); scena.addEventListener('pointercancel', fineScorri);
+
+  $('rotSx').addEventListener('click', () => ruota(-1));
+  $('rotDx').addEventListener('click', () => ruota(1));
+})();
+
+/* tastiera: frecce = passi, Q/E (o Maiusc + frecce) = rotazione antioraria/oraria, Z = annulla */
+const tasti = { ArrowLeft: 'm:-', ArrowRight: 'm:+' };
+let tenuto = null;
 document.addEventListener('keydown', e => {
   if ($('gioco').hidden) return;
-  if (TASTI[e.key]) { e.preventDefault(); agisci((e.shiftKey ? 'g:' : 'm:') + TASTI[e.key]); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    if (e.shiftKey) { if (!e.repeat) ruota(e.key === 'ArrowRight' ? 1 : -1); return; }
+    camminata.dir = e.key === 'ArrowRight' ? 1 : -1; camminata.forza = 1; tenuto = e.key; cammina();
+  } else if (e.key === 'q' || e.key === 'Q') { if (!e.repeat) ruota(-1); }
+  else if (e.key === 'e' || e.key === 'E') { if (!e.repeat) ruota(1); }
   else if (e.key === 'z' || e.key === 'Z') annulla();
 });
+document.addEventListener('keyup', e => { if (e.key === tenuto) { tenuto = null; camminata.dir = 0; } });
+
 $('annulla').addEventListener('click', annulla);
 $('esci').addEventListener('click', () => { location.hash = ''; });
 $('elenco').addEventListener('click', () => { location.hash = ''; });
@@ -409,15 +607,15 @@ function dueTocchi(btn, testo, fa, serve) {
   });
 }
 dueTocchi($('reset'), 'Reset', () => { try { localStorage.removeItem(K_ST); localStorage.removeItem(K_UI); } catch (e) {} disegnaHub(); });
-dueTocchi($('ricomincia'), 'Ricomincia', ricomincia, () => G && G.az.length >= 5);   // con poche azioni ricomincia subito: c'è Annulla
+dueTocchi($('ricomincia'), 'Ricomincia', ricomincia, () => G && G.az.length >= 6);   // con poche azioni ricomincia subito: c'è Annulla
 
 /* ---------- navigazione: #idLivello apre il livello, niente # l'elenco ---------- */
 function rotta() {
   const id = decodeURIComponent(location.hash.replace(/^#/, ''));
+  camminata.dir = 0;
   if (id) apri(id);
   else { G = null; $('gioco').hidden = true; $('fine').hidden = true; $('hub').hidden = false; disegnaHub(); if (window.gdsAppare) gdsAppare($('hub')); }
 }
-costruisciPad();
 addEventListener('hashchange', rotta);
 addEventListener('pageshow', e => { if (e.persisted) rotta(); });
 rotta();
