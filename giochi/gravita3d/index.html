@@ -69,6 +69,11 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @keyframes entra{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 .annulla{position:absolute;right:16px;bottom:14px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.92);padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
 .annulla:disabled{opacity:.35}
+.vista{position:absolute;left:16px;bottom:14px;display:flex;gap:8px}
+.vista button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.92);padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.vista button.on{background:var(--azzurro);border-color:var(--azzurro);color:var(--notte)}
+.vista button[hidden]{display:none}
+.guardando .guida{opacity:0}
 #toast{position:absolute;left:50%;top:34%;transform:translate(-50%,0);max-width:84%;text-align:center;font-family:var(--display);font-weight:800;font-size:19px;padding:9px 18px;border-radius:14px;background:rgba(20,28,47,.86);border:1px solid var(--riga);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #toast.su{opacity:1;transform:translate(-50%,-6px)}
 #toast.male{color:var(--rosso);border-color:rgba(232,51,90,.5)}
@@ -100,6 +105,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     <div class="guida giu" id="guidaGiu"><span>Trascina qui per muoverti</span></div>
     <div id="joy" hidden><div class="manopola"></div></div>
     <div id="toast"></div>
+    <div class="vista"><button id="guarda" type="button" aria-pressed="false" aria-label="Gira la visuale"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Guarda</button><button id="trasp" type="button" aria-pressed="false" hidden>Trasparente</button></div>
     <button class="annulla" id="annulla" type="button" aria-label="Annulla l’ultima azione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annulla</button>
     <div id="nogl" hidden>Questa demo usa WebGL2 e il tuo browser non lo offre.<br>Prova con un altro browser o un altro telefono.</div>
   </div>
@@ -270,6 +276,7 @@ void main(){
 
   /* ---------- gioco ---------- */
   let P = null, Lv = null, liv = 0, fineLivello = false, anim = null, pend = null;
+  const GV = { on: false, tr: false, yaw: 0, pit: 0, k: 0 };            // «Guarda»: la telecamera si gira col dito (solo per guardare: i comandi restano quelli di prima)
   const V = { pos: [0, 0, 0], B: matB({ r: [1, 0, 0], u: [0, 1, 0] }), uOld: [0, 1, 0], uNew: [0, 1, 0], rotT: 1, pAlpha: 1, pScale: 1, shake: 0, flash: 0, vinta: 0, coinT: [] };
   const gv = () => GR3.neg(V.uNew);
 
@@ -412,8 +419,8 @@ void main(){
   }
   scena.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
-    const r = scena.getBoundingClientRect(), zona = e.clientY - r.top > r.height * 0.5 ? 'joy' : 'sw';
-    const d = { zona, x0: e.clientX, y0: e.clientY, dir: null, fatto: false, t: 0 };
+    const r = scena.getBoundingClientRect(), zona = GV.on ? 'orb' : e.clientY - r.top > r.height * 0.5 ? 'joy' : 'sw';
+    const d = { zona, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, dir: null, fatto: false, t: 0 };
     dita.set(e.pointerId, d);
     try { scena.setPointerCapture(e.pointerId); } catch (_) {}
     if (zona === 'joy') mostraJoy(e.clientX - r.left, e.clientY - r.top);
@@ -422,6 +429,9 @@ void main(){
   scena.addEventListener('pointermove', e => {
     const d = dita.get(e.pointerId); if (!d) return;
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (d.zona === 'orb') {
+      GV.yaw += (e.clientX - d.lx) * 0.009; GV.pit = Math.max(-1.45 - PITCH, Math.min(1.45 - PITCH, GV.pit + (e.clientY - d.ly) * 0.009)); d.lx = e.clientX; d.ly = e.clientY; return;
+    }
     if (d.zona === 'sw') {
       if (d.fatto || Math.hypot(dx, dy) < 34) return;
       d.fatto = true; agisci('g:' + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'sx' : 'dx') : (dy < 0 ? 'av' : 'ind')));
@@ -444,6 +454,13 @@ void main(){
     else if (TASTIR[e.key.toLowerCase()]) { agisci('g:' + TASTIR[e.key.toLowerCase()]); }
     else if (e.key === 'z' || e.key === 'Z') annulla();
   });
+  function guarda(on) {
+    GV.on = on; $('guarda').classList.toggle('on', on); $('guarda').setAttribute('aria-pressed', on); $('trasp').hidden = !on; scena.classList.toggle('guardando', on);
+    if (on) { dita.forEach(d => clearTimeout(d.t)); dita.clear(); $('joy').hidden = true; toast('Trascina per girare la visuale'); }
+    else { GV.tr = false; $('trasp').classList.remove('on'); $('trasp').setAttribute('aria-pressed', false); GV.yaw = Math.atan2(Math.sin(GV.yaw), Math.cos(GV.yaw)); }
+  }
+  $('guarda').addEventListener('click', () => guarda(!GV.on));
+  $('trasp').addEventListener('click', () => { GV.tr = !GV.tr; $('trasp').classList.toggle('on', GV.tr); $('trasp').setAttribute('aria-pressed', GV.tr); });
   $('annulla').addEventListener('click', annulla);
   $('rigioca').addEventListener('click', ricomincia);
   $('avanti').addEventListener('click', () => { location.hash = String(liv + 2); });
@@ -482,9 +499,11 @@ void main(){
     const n = Lv.n, c = (n - 1) / 2, ctr = [c, c, c], sway = ridotto ? 0 : 0.04 * Math.sin(now / 2300);
     // distanza: il cubo deve stare largo ~64% dello schermo (la prospettiva ingrandisce la faccia vicina) e alto ~62%
     const fpx = (H / 2) / Math.tan(FOV / 2);
-    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H));
+    if (!GV.on) { const f = ridotto ? 0 : 0.84; GV.yaw *= f; GV.pit *= f; if (Math.abs(GV.yaw) < 1e-3) GV.yaw = 0; if (Math.abs(GV.pit) < 1e-3) GV.pit = 0; }   // chiusa la vista, la telecamera torna da sola
+    GV.k += ((GV.on ? 1 : 0) - GV.k) * 0.15;
+    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H)) * (1 + 0.25 * GV.k);   // un po' più lontano: il cubo visto di spigolo è più largo
     Pm = prospettiva(FOV, W / H, 1, 120);
-    Mv = mul3(rotX(PITCH), mul3(rotY(sway), V.B));
+    Mv = mul3(rotX(PITCH + GV.pit), mul3(rotY(sway + GV.yaw), V.B));
     const sh = V.shake > 0.001 ? V.shake : 0, sx = sh ? (Math.random() - 0.5) * 0.4 * sh : 0, sy = sh ? (Math.random() - 0.5) * 0.4 * sh : 0;
     Vt = [-(Mv[0] * c + Mv[1] * c + Mv[2] * c) + sx, -(Mv[3] * c + Mv[4] * c + Mv[5] * c) + sy, -(Mv[6] * c + Mv[7] * c + Mv[8] * c) - dist];
     gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
@@ -494,7 +513,7 @@ void main(){
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
     const id = oggetto([0, 0, 0], null), t = now / 1000;
     // --- opachi ---
-    if (solidi) mesh(solidi, id, COL.avorio, 1, 0);
+    if (solidi && !GV.tr) mesh(solidi, id, COL.avorio, 1, 0);
     Lv.cella.forEach((k, i) => { if (k !== 2) return; const x = i % n, y = Math.floor(i / n) % n, z = Math.floor(i / (n * n)); const pu = 1 + 0.05 * Math.sin(t * 3 + x + y * 2 + z * 3); mesh(punta, oggetto([x, y, z], scala3(pu, pu, pu)), COL.rosso, 1, 2, { spec: 0.15 }); });
     const spin = t * 2.4;
     Lv.monete.forEach((m, i) => {
@@ -509,6 +528,7 @@ void main(){
     if (sP) mesh(sfera, oggetto(posP, scala3(1 + (1 - sc) * 0.5, sc, 1 + (1 - sc) * 0.5)), COL.corallo, 1, 3, { spec: 0.55 });
     // --- trasparenti ---
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    if (solidi && GV.tr) mesh(solidi, id, COL.avorio, 0.36, 0);          // vista trasparente: si vede attraverso i blocchi
     // ombra del personaggio sul primo solido sotto: se non c'è, sotto c'è il vuoto
     if (V.pAlpha > 0.05) {
       const gd = GR3.neg(su), a = asseDi(gd), s = gd[a], pr = V.pos.map(Math.round);
@@ -560,7 +580,7 @@ void main(){
     $('annulla').disabled = !P.storia.length || !!anim;
     disegna(now);
   }
-  window.gravita3d = { stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
+  window.gravita3d = { guardaStato() { return { on: GV.on, tr: GV.tr, yaw: GV.yaw, pit: GV.pit }; }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
   rotta(); requestAnimationFrame(ciclo);
 }
 </script>

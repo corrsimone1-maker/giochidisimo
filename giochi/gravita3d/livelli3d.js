@@ -5,7 +5,7 @@
    lontana da chi guarda) e una colonna per x (da sinistra a destra).
    # solido   . aria   ^ punta (letale)   @ personaggio   E uscita   o moneta */
 self.GRAVITA3D_LIVELLI = [
-  { id: 'd3-01', nome: 'Il cubo', nota: 'Scorri in alto per ruotare il mondo. Fuori dal cubo c’è il vuoto.', budget: 5,
+  { id: 'd3-01', nome: 'Il cubo', nota: 'Scorri in alto per ruotare il mondo. Con «Guarda» giri la visuale. Fuori dal cubo c’è il vuoto.', budget: 5,
     strati: [['.#..', '##..', '....', '....'],
              ['..##', '.#.#', '.#..', '..##'],
              ['..#.', '##o.', '##.#', '#.#.'],

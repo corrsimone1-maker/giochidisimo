@@ -154,6 +154,34 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       } else v('joystick tenuto: nessun passo nel vuoto dall’inizio (saltato)', true);
     }
 
+    // 5b. «Guarda»: la telecamera si gira col dito, i comandi del gioco restano fermi, chiusa la vista torna da sola
+    {
+      await page.evaluate(() => { location.hash = '2'; }); await page.waitForFunction(() => window.gravita3d.stato().livello === 2);
+      await page.evaluate(() => { location.hash = '1'; }); await page.waitForFunction(() => window.gravita3d.stato().livello === 1 && window.gravita3d.stato().usate === 0); await page.waitForTimeout(200);
+      const g = () => page.evaluate(() => window.gravita3d.guardaStato()), S1 = await stato();
+      v(tag + 'Guarda: all’inizio è spento e «Trasparente» non si vede', !(await g()).on && await page.$eval('#trasp', e => e.hidden));
+      await page.tap('#guarda'); await page.waitForTimeout(100);
+      v(tag + 'Guarda: acceso, compare «Trasparente»', (await g()).on && !(await page.$eval('#trasp', e => e.hidden)));
+      await tocco('touchStart', cx - 60, joyY); await tocco('touchMove', cx, joyY); await tocco('touchMove', cx + 80, joyY + 30); await page.waitForTimeout(60);
+      const joyVisto = await page.$eval('#joy', e => !e.hidden); await tocco('touchEnd');
+      const g1 = await g();
+      v(tag + 'Guarda: trascinare gira la visuale (rotazione e inclinazione) senza muovere il joystick', !joyVisto && g1.yaw > 0.8 && g1.pit > 0.1, JSON.stringify(g1));
+      await tocco('touchStart', cx, swY); await tocco('touchMove', cx, swY - 90); await tocco('touchMove', cx, swY - 200); await tocco('touchEnd'); await page.waitForTimeout(100);
+      const s2 = await stato();
+      v(tag + 'Guarda: scorrere in alto non ruota il mondo e il personaggio non si muove', s2.usate === 0 && JSON.stringify(s2.p) === JSON.stringify(S1.p), JSON.stringify(s2));
+      v(tag + 'Guarda: l’inclinazione ha un limite (mai capovolta)', Math.abs((await g()).pit + 0.52) <= 1.4501);
+      await page.tap('#trasp'); await page.waitForFunction(() => window.gravita3d.guardaStato().tr, null, { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(150);
+      v(tag + 'Guarda: «Trasparente» si accende', (await g()).tr);
+      await scatto('07-guarda-trasparente');
+      await page.tap('#guarda'); await page.waitForTimeout(ridotto ? 300 : 1800);
+      const g2 = await g();
+      v(tag + 'Guarda: chiusa, la telecamera torna dritta e la trasparenza si spegne', !g2.on && !g2.tr && g2.yaw === 0 && g2.pit === 0, JSON.stringify(g2));
+      const L1 = GR3.carica(LIV[0]), S0b = GR3.iniziale(L1);
+      const rot = GR3.DIREZIONI.find(d => { const q = GR3.applica(L1, S0b, 'g:' + d); return q && !q.morto; });
+      await scorri(rot); v(tag + 'Guarda: chiusa, i comandi normali funzionano di nuovo', (await stato()).usate === 1);
+      await page.keyboard.press('z'); await page.waitForTimeout(150); await attendi();
+    }
+
     // 6. senza WebGL2 il messaggio c'è (provato con un contesto senza GPU: il costruttore del contesto fallisce)
     if (!ridotto) {
       const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p2 = await c2.newPage(), e2 = [];

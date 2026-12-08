@@ -588,7 +588,8 @@ titolo; si tolgono solo quando Simo dice che è finito.
 - **Dati:** `gds-gravita` (dove eri rimasto: `liv`, `az`) e `gds-gravita-storico` (record per livello, resta sempre).
 - **Demo 3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ; nessun dato salvato):
   mondo di voxel con sei direzioni di gravità, joystick fluido in basso, scorrimento in alto per ruotare, budget e **vuoto** fuori dal
-  cubo. Due livelli («Il cubo», «Il vuoto», quest'ultimo molto difficile e non provato da una persona). Solver in `strumenti/gravita3d.js`.
+  cubo. Il tasto **Guarda** (in basso a sinistra) gira la telecamera col dito (`GV` in `index.html`; solo per guardare, joystick e rotazioni
+  sono sospesi) e mostra «Trasparente» (blocchi trasparenti); chiuso, la visuale torna da sola. Due livelli («Il cubo», «Il vuoto», quest'ultimo molto difficile e non provato da una persona). Solver in `strumenti/gravita3d.js`.
   Nel 2D e nel 3D il riferimento delle prove ruota **davvero** il mondo, così il motore non si controlla con se stesso.
 - **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D.
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
