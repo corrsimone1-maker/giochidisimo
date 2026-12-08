@@ -61,19 +61,20 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .mon i.presa{background:var(--oro)}
 .guida{position:absolute;left:0;right:0;text-align:center;pointer-events:none;font-size:13px;font-weight:700;color:var(--tenue);transition:opacity .5s}
 .guida span{display:inline-block;padding:6px 14px;border:1px dashed rgba(151,163,186,.4);border-radius:999px;background:rgba(20,28,47,.55)}
-.guida.su{top:44px}.guida.giu{bottom:62px}
+.guida.su{top:44px}.guida.giu{bottom:160px}
 .guida.nascosta{opacity:0}
 #joy{position:absolute;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:1.5px solid rgba(79,195,247,.55);background:radial-gradient(circle,rgba(79,195,247,.10),rgba(79,195,247,.02) 70%);pointer-events:none;animation:entra .12s ease-out}
 #joy[hidden]{display:none}
 #joy .manopola{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(79,195,247,.85);box-shadow:0 0 18px rgba(79,195,247,.5)}
 @keyframes entra{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
-.annulla{position:absolute;right:16px;bottom:14px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.92);padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.colsx{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.colsx button,.annulla{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.92);padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation}
 .annulla:disabled{opacity:.35}
-.vista{position:absolute;left:16px;bottom:14px;display:flex;gap:8px}
-.vista button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.92);padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer}
-.vista button.on{background:var(--azzurro);border-color:var(--azzurro);color:var(--notte)}
-.vista button[hidden]{display:none}
-.guardando .guida{opacity:0}
+.colsx button.on{background:var(--azzurro);border-color:var(--azzurro);color:var(--notte)}
+.pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template:repeat(3,44px)/repeat(3,44px);gap:4px}
+.pad button{border:1px solid rgba(79,195,247,.5);border-radius:12px;background:rgba(27,37,64,.92);color:var(--azzurro);font-size:20px;font-weight:800;cursor:pointer;touch-action:manipulation;padding:0}
+.pad button:active{background:var(--azzurro);color:var(--notte)}
+.pad .et{grid-area:2/2;display:grid;place-items:center;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--tenue);font-weight:800;text-align:center;line-height:1.1;pointer-events:none}
 #toast{position:absolute;left:50%;top:34%;transform:translate(-50%,0);max-width:84%;text-align:center;font-family:var(--display);font-weight:800;font-size:19px;padding:9px 18px;border-radius:14px;background:rgba(20,28,47,.86);border:1px solid var(--riga);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #toast.su{opacity:1;transform:translate(-50%,-6px)}
 #toast.male{color:var(--rosso);border-color:rgba(232,51,90,.5)}
@@ -101,12 +102,22 @@ button{font:inherit;color:inherit;touch-action:manipulation}
     <canvas id="gl"></canvas>
     <div class="hud sx"><div class="et">Rotazioni</div><div class="pall" id="pall"></div></div>
     <div class="hud dx"><div class="et">Monete</div><div class="mon" id="mon"></div></div>
-    <div class="guida su" id="guidaSu"><span>Scorri qui per ruotare il mondo</span></div>
+    <div class="guida su" id="guidaSu"><span>Trascina sul cubo per girarlo</span></div>
     <div class="guida giu" id="guidaGiu"><span>Trascina qui per muoverti</span></div>
     <div id="joy" hidden><div class="manopola"></div></div>
     <div id="toast"></div>
-    <div class="vista"><button id="guarda" type="button" aria-pressed="false" aria-label="Gira la visuale"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Guarda</button><button id="trasp" type="button" aria-pressed="false" hidden>Trasparente</button></div>
-    <button class="annulla" id="annulla" type="button" aria-label="Annulla l’ultima azione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annulla</button>
+    <div class="colsx">
+      <button class="annulla" id="annulla" type="button" aria-label="Annulla l’ultima azione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annulla</button>
+      <button id="trasp" type="button" aria-pressed="false">Trasparente</button>
+      <button id="centra" type="button">Centra la vista</button>
+    </div>
+    <div class="pad" id="pad" aria-label="Cambia la gravità">
+      <button id="gsu" data-s="av" style="grid-area:1/2" type="button" aria-label="La gravità tira verso l’alto">↑</button>
+      <button id="gsx" data-s="sx" style="grid-area:2/1" type="button" aria-label="La gravità tira verso sinistra">←</button>
+      <div class="et">Gravità</div>
+      <button id="gdx" data-s="dx" style="grid-area:2/3" type="button" aria-label="La gravità tira verso destra">→</button>
+      <button id="ggiu" data-s="ind" style="grid-area:3/2" type="button" aria-label="La gravità tira verso il basso">↓</button>
+    </div>
     <div id="nogl" hidden>Questa demo usa WebGL2 e il tuo browser non lo offre.<br>Prova con un altro browser o un altro telefono.</div>
   </div>
   <div class="overlay velo" id="fine" hidden>
@@ -276,7 +287,45 @@ void main(){
 
   /* ---------- gioco ---------- */
   let P = null, Lv = null, liv = 0, fineLivello = false, anim = null, pend = null;
-  const GV = { on: false, tr: false, yaw: 0, pit: 0, k: 0 };            // «Guarda»: la telecamera si gira col dito (solo per guardare: i comandi restano quelli di prima)
+  /* Telecamera libera: K è la rotazione scelta col dito (trackball: la superficie segue il dito). La vista è K · (ondeggio · B).
+     Joystick e frecce della gravità sono relativi alla vista: si va dove si vede sullo schermo. */
+  const K0 = rotX(PITCH);
+  let K = K0.slice();
+  const GV = { tr: false, centra: false };
+  const trasp3 = M => [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]];
+  function ortonorma(M) {
+    const n = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const a = n([M[0], M[1], M[2]]); let b = [M[3], M[4], M[5]]; const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b = n([b[0] - d * a[0], b[1] - d * a[1], b[2] - d * a[2]]);
+    return [a[0], a[1], a[2], b[0], b[1], b[2], a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+  function rodrigues(ax, th) {
+    const c = Math.cos(th), sn = Math.sin(th), t = 1 - c, [x, y, z] = ax;
+    return [t * x * x + c, t * x * y - sn * z, t * x * z + sn * y, t * x * y + sn * z, t * y * y + c, t * y * z - sn * x, t * x * z - sn * y, t * y * z + sn * x, t * z * z + c];
+  }
+  /* un passo di K verso K0 lungo la rotazione più corta (per «Centra la vista») */
+  function versoCentro(f) {
+    const Q = mul3(K0, trasp3(K)), th = Math.acos(Math.max(-1, Math.min(1, (Q[0] + Q[4] + Q[8] - 1) / 2)));
+    if (th < 0.012 || f >= 1) { K = K0.slice(); return true; }
+    let ax;
+    if (Math.PI - th < 0.03) { const col = [0, 1, 2].map(j => [Q[j] + (j === 0), Q[3 + j] + (j === 1), Q[6 + j] + (j === 2)]).sort((p, q) => Math.hypot(...q) - Math.hypot(...p))[0]; const l = Math.hypot(...col) || 1; ax = col.map(v => v / l); }
+    else { ax = [Q[7] - Q[5], Q[2] - Q[6], Q[3] - Q[1]]; const l = Math.hypot(...ax) || 1; ax = ax.map(v => v / l); }
+    K = ortonorma(mul3(rodrigues(ax, th * f), K)); return false;
+  }
+  /* il comando in una direzione dello SCHERMO (x a destra, y in alto) → quale dei quattro passi/gravità del gioco gli somiglia di più */
+  function risolvi(sxv, syv) {
+    const S = P.S, M = mul3(K, matB(S)); let best = 'dx', bd = -Infinity;
+    for (const d of GR3.DIREZIONI) {
+      const w = GR3.vettore(S, d), vx = M[0] * w[0] + M[1] * w[1] + M[2] * w[2], vy = M[3] * w[0] + M[4] * w[1] + M[5] * w[2], dot = vx * sxv + vy * syv;
+      if (dot > bd + 1e-9) { bd = dot; best = d; }
+    }
+    return best;
+  }
+  const SETTORI = { sx: [-1, 0], dx: [1, 0], av: [0, 1], ind: [0, -1] };
+  function agisciV(tipo, sett) {
+    if (!P || fineLivello) return;
+    if (anim) { pend = () => agisciV(tipo, sett); return; }
+    agisci(tipo + ':' + risolvi(SETTORI[sett][0], SETTORI[sett][1]));
+  }
   const V = { pos: [0, 0, 0], B: matB({ r: [1, 0, 0], u: [0, 1, 0] }), uOld: [0, 1, 0], uNew: [0, 1, 0], rotT: 1, pAlpha: 1, pScale: 1, shake: 0, flash: 0, vinta: 0, coinT: [] };
   const gv = () => GR3.neg(V.uNew);
 
@@ -353,12 +402,12 @@ void main(){
     if (e.esito === 'finito') return;
     if (e.esito === 'bloccato') { lancia([segUrto(S0, GR3.vettore(S0, az.slice(2)))], () => { sincronizza(P.S); aggiornaHud(); }); return; }
     if (e.esito === 'nessuna-rotazione') { toast('Niente rotazioni: annulla o ricomincia', true); const p = $('pall'); p.classList.remove('scuoti'); void p.offsetWidth; p.classList.add('scuoti'); return; }
-    guidaUsata(az[0] === 'g' ? 'Su' : 'Giu');
+    if (az[0] === 'm') guidaUsata('Giu');
     aggiornaHud();
     lancia(costruisci(az, S0, e.r), () => {
       sincronizza(P.S); aggiornaHud();
       if (e.esito === 'ok' && e.vinto) { vittoria(); return; }
-      if (pend) { const a = pend; pend = null; agisci(a); }
+      if (pend) { const a = pend; pend = null; if (typeof a === 'function') a(); else agisci(a); }
     });
   }
   function annulla() {
@@ -407,7 +456,7 @@ void main(){
   }
   const rotta = () => apri((parseInt(location.hash.replace('#', ''), 10) || 1) - 1);
 
-  /* ----- comandi: joystick flottante in basso, scorrimento in alto ----- */
+  /* ----- comandi: joystick flottante in basso, telecamera libera sopra il cubo, frecce della gravità ----- */
   const scena = $('scena'), dita = new Map();
   const mostraJoy = (x, y) => { const j = $('joy'); j.style.left = x + 'px'; j.style.top = y + 'px'; j.hidden = false; j.firstElementChild.style.transform = ''; };
   function direzione(dx, dy, corr) {
@@ -419,22 +468,20 @@ void main(){
   }
   scena.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
-    const r = scena.getBoundingClientRect(), zona = GV.on ? 'orb' : e.clientY - r.top > r.height * 0.5 ? 'joy' : 'sw';
+    const r = scena.getBoundingClientRect(), zona = e.clientY - r.top > r.height * 0.66 ? 'joy' : 'orb';
     const d = { zona, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, dir: null, fatto: false, t: 0 };
     dita.set(e.pointerId, d);
     try { scena.setPointerCapture(e.pointerId); } catch (_) {}
     if (zona === 'joy') mostraJoy(e.clientX - r.left, e.clientY - r.top);
+    else GV.centra = false;
     e.preventDefault();
   });
   scena.addEventListener('pointermove', e => {
     const d = dita.get(e.pointerId); if (!d) return;
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
     if (d.zona === 'orb') {
-      GV.yaw += (e.clientX - d.lx) * 0.009; GV.pit = Math.max(-1.45 - PITCH, Math.min(1.45 - PITCH, GV.pit + (e.clientY - d.ly) * 0.009)); d.lx = e.clientX; d.ly = e.clientY; return;
-    }
-    if (d.zona === 'sw') {
-      if (d.fatto || Math.hypot(dx, dy) < 34) return;
-      d.fatto = true; agisci('g:' + (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'sx' : 'dx') : (dy < 0 ? 'av' : 'ind')));
+      const ax = (e.clientX - d.lx) * 0.009, ay = (e.clientY - d.ly) * 0.009; d.lx = e.clientX; d.ly = e.clientY;
+      if (ax || ay) { K = ortonorma(mul3(mul3(rotY(ax), rotX(ay)), K)); guidaUsata('Su'); }
       return;
     }
     const m = Math.min(1, 40 / (Math.hypot(dx, dy) || 1));
@@ -442,7 +489,7 @@ void main(){
     const nd = direzione(dx, dy, d.dir);
     if (nd !== d.dir) {
       d.dir = nd; clearTimeout(d.t);
-      if (nd) { agisci('m:' + nd); const rip = () => { agisci('m:' + d.dir); d.t = setTimeout(rip, 125); }; d.t = setTimeout(rip, 300); }
+      if (nd) { agisciV('m', nd); const rip = () => { agisciV('m', d.dir); d.t = setTimeout(rip, 125); }; d.t = setTimeout(rip, 300); }
     }
   });
   const fineDito = e => { const d = dita.get(e.pointerId); if (!d) return; clearTimeout(d.t); dita.delete(e.pointerId); if (d.zona === 'joy' && ![...dita.values()].some(x => x.zona === 'joy')) $('joy').hidden = true; };
@@ -450,17 +497,13 @@ void main(){
   const TASTI = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'av', ArrowDown: 'ind' }, TASTIR = { a: 'sx', d: 'dx', w: 'av', s: 'ind' };
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (TASTI[e.key]) { e.preventDefault(); agisci((e.shiftKey ? 'g:' : 'm:') + TASTI[e.key]); }
-    else if (TASTIR[e.key.toLowerCase()]) { agisci('g:' + TASTIR[e.key.toLowerCase()]); }
+    if (TASTI[e.key]) { e.preventDefault(); agisciV(e.shiftKey ? 'g' : 'm', TASTI[e.key]); }
+    else if (TASTIR[e.key.toLowerCase()]) { agisciV('g', TASTIR[e.key.toLowerCase()]); }
     else if (e.key === 'z' || e.key === 'Z') annulla();
   });
-  function guarda(on) {
-    GV.on = on; $('guarda').classList.toggle('on', on); $('guarda').setAttribute('aria-pressed', on); $('trasp').hidden = !on; scena.classList.toggle('guardando', on);
-    if (on) { dita.forEach(d => clearTimeout(d.t)); dita.clear(); $('joy').hidden = true; toast('Trascina per girare la visuale'); }
-    else { GV.tr = false; $('trasp').classList.remove('on'); $('trasp').setAttribute('aria-pressed', false); GV.yaw = Math.atan2(Math.sin(GV.yaw), Math.cos(GV.yaw)); }
-  }
-  $('guarda').addEventListener('click', () => guarda(!GV.on));
   $('trasp').addEventListener('click', () => { GV.tr = !GV.tr; $('trasp').classList.toggle('on', GV.tr); $('trasp').setAttribute('aria-pressed', GV.tr); });
+  $('centra').addEventListener('click', () => { if (ridotto) K = K0.slice(); else GV.centra = true; });
+  $('pad').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) agisciV('g', b.dataset.s); });
   $('annulla').addEventListener('click', annulla);
   $('rigioca').addEventListener('click', ricomincia);
   $('avanti').addEventListener('click', () => { location.hash = String(liv + 2); });
@@ -499,11 +542,10 @@ void main(){
     const n = Lv.n, c = (n - 1) / 2, ctr = [c, c, c], sway = ridotto ? 0 : 0.04 * Math.sin(now / 2300);
     // distanza: il cubo deve stare largo ~64% dello schermo (la prospettiva ingrandisce la faccia vicina) e alto ~62%
     const fpx = (H / 2) / Math.tan(FOV / 2);
-    if (!GV.on) { const f = ridotto ? 0 : 0.84; GV.yaw *= f; GV.pit *= f; if (Math.abs(GV.yaw) < 1e-3) GV.yaw = 0; if (Math.abs(GV.pit) < 1e-3) GV.pit = 0; }   // chiusa la vista, la telecamera torna da sola
-    GV.k += ((GV.on ? 1 : 0) - GV.k) * 0.15;
-    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H)) * (1 + 0.25 * GV.k);   // un po' più lontano: il cubo visto di spigolo è più largo
-    Pm = prospettiva(FOV, W / H, 1, 120);
-    Mv = mul3(rotX(PITCH + GV.pit), mul3(rotY(sway + GV.yaw), V.B));
+    if (GV.centra && versoCentro(0.2)) GV.centra = false;
+    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H)) * 1.2;   // un po' più lontano: ruotando, il cubo visto di spigolo è più largo
+    Pm = prospettiva(FOV, W / H, 1, 120); Pm[9] = -0.1;                          // il cubo sta un po' in alto: sotto c'è il joystick
+    Mv = mul3(K, mul3(rotY(sway), V.B));
     const sh = V.shake > 0.001 ? V.shake : 0, sx = sh ? (Math.random() - 0.5) * 0.4 * sh : 0, sy = sh ? (Math.random() - 0.5) * 0.4 * sh : 0;
     Vt = [-(Mv[0] * c + Mv[1] * c + Mv[2] * c) + sx, -(Mv[3] * c + Mv[4] * c + Mv[5] * c) + sy, -(Mv[6] * c + Mv[7] * c + Mv[8] * c) - dist];
     gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
@@ -580,7 +622,7 @@ void main(){
     $('annulla').disabled = !P.storia.length || !!anim;
     disegna(now);
   }
-  window.gravita3d = { guardaStato() { return { on: GV.on, tr: GV.tr, yaw: GV.yaw, pit: GV.pit }; }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
+  window.gravita3d = { vista() { return { K: K.slice(), K0: K0.slice(), tr: GV.tr, centra: GV.centra, Mv: Mv.slice() }; }, risolvi(x, y) { return risolvi(x, y); }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
   rotta(); requestAnimationFrame(ciclo);
 }
 </script>

@@ -587,9 +587,13 @@ titolo; si tolgono solo quando Simo dice che è finito.
   (con gravità e budget) non cambia (`firma`).
 - **Dati:** `gds-gravita` (dove eri rimasto: `liv`, `az`) e `gds-gravita-storico` (record per livello, resta sempre).
 - **Demo 3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ; nessun dato salvato):
-  mondo di voxel con sei direzioni di gravità, joystick fluido in basso, scorrimento in alto per ruotare, budget e **vuoto** fuori dal
-  cubo. Il tasto **Guarda** (in basso a sinistra) gira la telecamera col dito (`GV` in `index.html`; solo per guardare, joystick e rotazioni
-  sono sospesi) e mostra «Trasparente» (blocchi trasparenti); chiuso, la visuale torna da sola. Due livelli («Il cubo», «Il vuoto», quest'ultimo molto difficile e non provato da una persona). Solver in `strumenti/gravita3d.js`.
+  mondo di voxel con sei direzioni di gravità, budget e **vuoto** fuori dal cubo. Comandi (scelta di Simo dopo aver provato
+  «Guarda» e «Muoviti» separati, che non gli piacevano): **telecamera sempre libera**, si trascina sopra il cubo (trackball: la
+  superficie segue il dito, senza limiti; `K` in `index.html`, ortonormalizzata a ogni passo); **joystick** flottante nel terzo basso
+  dello schermo; **gravità** con quattro frecce in basso a destra. Joystick, frecce e tastiera sono **relativi alla vista**
+  (`risolvi(x, y)`: tra i quattro passi del gioco sceglie quello la cui direzione sullo schermo somiglia di più a quella chiesta);
+  se un comando arriva durante un'animazione si risolve alla fine. In basso a sinistra: Annulla, «Trasparente» (blocchi
+  trasparenti) e «Centra la vista». Due livelli («Il cubo», «Il vuoto», quest'ultimo molto difficile e non provato da una persona). Solver in `strumenti/gravita3d.js`.
   Nel 2D e nel 3D il riferimento delle prove ruota **davvero** il mondo, così il motore non si controlla con se stesso.
 - **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D.
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,

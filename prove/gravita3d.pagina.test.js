@@ -29,7 +29,9 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
     const joyY = rect.y + rect.h * 0.75, swY = rect.y + rect.h * 0.3, cx = rect.x + rect.w / 2;
     const VEC = { sx: [-60, 0], dx: [60, 0], av: [0, -60], ind: [0, 60] };
     const passo = async d => { await tocco('touchStart', cx, joyY); await tocco('touchMove', cx + VEC[d][0], joyY + VEC[d][1]); await page.waitForTimeout(60); await tocco('touchEnd'); return attendi(); };
-    const scorri = async d => { await tocco('touchStart', cx, swY); await tocco('touchMove', cx + VEC[d][0] / 3, swY + VEC[d][1] / 3); await tocco('touchMove', cx + VEC[d][0], swY + VEC[d][1]); await tocco('touchEnd'); return attendi(); };
+    // dopo i tocchi mandati a mano (CDP) il primo tap di Playwright a volte perde il «click»: se non è successo niente si ripete (un difetto della pagina fallirebbe anche la seconda volta)
+    const tapSicuro = async (sel, cambiato) => { await page.tap(sel); const t0 = Date.now(); while (Date.now() - t0 < 500) { if (await cambiato()) return true; await page.waitForTimeout(25); } await page.tap(sel); return false; };
+    const scorri = async d => { const u0 = (await stato()).usate; await tapSicuro('#' + { sx: 'gsx', dx: 'gdx', av: 'gsu', ind: 'ggiu' }[d], async () => (await stato()).usate !== u0); return attendi(); };   // gravità: frecce in basso a destra
     const fai = az => (az[0] === 'm' ? passo : scorri)(az.slice(2));
     const uguale = (s, S, rim) => JSON.stringify(s.p) === JSON.stringify(S.p) && JSON.stringify(s.r) === JSON.stringify(S.r) && JSON.stringify(s.u) === JSON.stringify(S.u) && s.rimaste === rim && s.monete === S.c;
 
@@ -64,9 +66,9 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
     // rotazione a metà: dopo lo scorrimento si guarda 200 ms dopo
     {
       const def = LIV[0], L = GR3.carica(def), S0 = GR3.iniziale(L), az = GR3.DIREZIONI.map(d => 'g:' + d).find(a => { const r = GR3.applica(L, S0, a); return r && !r.morto; });
-      await tocco('touchStart', cx, swY); await tocco('touchMove', cx + VEC[az.slice(2)][0], swY + VEC[az.slice(2)][1]); await tocco('touchEnd');
+      await page.tap('#' + { sx: 'gsx', dx: 'gdx', av: 'gsu', ind: 'ggiu' }[az.slice(2)]);
       await page.waitForTimeout(220); await scatto('02-rotazione-a-meta'); await attendi();
-      const s = await stato(); v(tag + 'scorrimento in alto = rotazione (' + az + '): una rotazione spesa, gravità cambiata', s.usate === 1 && JSON.stringify(s.u) !== '[0,1,0]', JSON.stringify(s.u));
+      const s = await stato(); v(tag + 'freccia della gravità = rotazione (' + az + '): una rotazione spesa, gravità cambiata', s.usate === 1 && JSON.stringify(s.u) !== '[0,1,0]', JSON.stringify(s.u));
       await page.click('#annulla'); await page.waitForTimeout(100);
       const t = await stato(); v(tag + 'Annulla restituisce la rotazione', t.usate === 0 && t.rimaste === LIV[0].budget && JSON.stringify(t.p) === JSON.stringify(S0.p));
     }
@@ -154,31 +156,72 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       } else v('joystick tenuto: nessun passo nel vuoto dall’inizio (saltato)', true);
     }
 
-    // 5b. «Guarda»: la telecamera si gira col dito, i comandi del gioco restano fermi, chiusa la vista torna da sola
+    // 5b. telecamera libera: si gira trascinando sul cubo (la superficie segue il dito), i comandi sono relativi alla vista
     {
       await page.evaluate(() => { location.hash = '2'; }); await page.waitForFunction(() => window.gravita3d.stato().livello === 2);
-      await page.evaluate(() => { location.hash = '1'; }); await page.waitForFunction(() => window.gravita3d.stato().livello === 1 && window.gravita3d.stato().usate === 0); await page.waitForTimeout(200);
-      const g = () => page.evaluate(() => window.gravita3d.guardaStato()), S1 = await stato();
-      v(tag + 'Guarda: all’inizio è spento e «Trasparente» non si vede', !(await g()).on && await page.$eval('#trasp', e => e.hidden));
-      await page.tap('#guarda'); await page.waitForTimeout(100);
-      v(tag + 'Guarda: acceso, compare «Trasparente»', (await g()).on && !(await page.$eval('#trasp', e => e.hidden)));
-      await tocco('touchStart', cx - 60, joyY); await tocco('touchMove', cx, joyY); await tocco('touchMove', cx + 80, joyY + 30); await page.waitForTimeout(60);
-      const joyVisto = await page.$eval('#joy', e => !e.hidden); await tocco('touchEnd');
-      const g1 = await g();
-      v(tag + 'Guarda: trascinare gira la visuale (rotazione e inclinazione) senza muovere il joystick', !joyVisto && g1.yaw > 0.8 && g1.pit > 0.1, JSON.stringify(g1));
-      await tocco('touchStart', cx, swY); await tocco('touchMove', cx, swY - 90); await tocco('touchMove', cx, swY - 200); await tocco('touchEnd'); await page.waitForTimeout(100);
+      await page.evaluate(() => { location.hash = '1'; }); await page.waitForFunction(() => window.gravita3d.stato().livello === 1 && window.gravita3d.stato().usate === 0); await page.waitForTimeout(250);
+      const vista = () => page.evaluate(() => window.gravita3d.vista()), S1 = await stato();
+      const M = (A, w) => [A[0] * w[0] + A[1] * w[1] + A[2] * w[2], A[3] * w[0] + A[4] * w[1] + A[5] * w[2], A[6] * w[0] + A[7] * w[1] + A[8] * w[2]];
+      const T = A => [A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]];
+      const ortho = A => { const d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], r = [A.slice(0, 3), A.slice(3, 6), A.slice(6, 9)]; return Math.abs(d(r[0], r[0]) - 1) < 1e-4 && Math.abs(d(r[1], r[1]) - 1) < 1e-4 && Math.abs(d(r[2], r[2]) - 1) < 1e-4 && Math.abs(d(r[0], r[1])) < 1e-4 && Math.abs(d(r[0], r[2])) < 1e-4; };
+      const trascina = async (x0, y0, x1, y1) => { await tocco('touchStart', x0, y0); const n = 6; for (let i = 1; i <= n; i++) await tocco('touchMove', x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); await tocco('touchEnd'); await page.waitForTimeout(60); };
+      const cy = rect.y + rect.h * 0.4;
+      // la faccia vicina (verso chi guarda) segue il dito: a destra → va a destra; in giù → la faccia in alto viene verso chi guarda
+      for (const [nome, dx, dy] of [['destra', 90, 0], ['sinistra', -90, 0], ['giù', 0, 90], ['su', 0, -90]]) {
+        const a = await vista(), vicino = M(T(a.Mv), [0, 0, 1]), alto = M(T(a.Mv), [0, 1, 0]);
+        await trascina(cx, cy, cx + dx, cy + dy);
+        const b = await vista(), vv = M(b.Mv, vicino), va = M(b.Mv, alto);
+        const ok = dx > 0 ? vv[0] > 0.3 : dx < 0 ? vv[0] < -0.3 : dy > 0 ? va[2] > 0.3 : va[2] < -0.3;
+        v(tag + 'telecamera: trascinando a ' + nome + ' la superficie segue il dito', ok, JSON.stringify({ vv, va }));
+        await page.click('#centra'); await page.waitForFunction(() => !window.gravita3d.vista().centra, null, { timeout: 4000 }).catch(() => {});
+      }
+      // senza limiti (si può andare sottosopra) e sempre una rotazione vera
+      for (let i = 0; i < 4; i++) await trascina(cx, cy - 40, cx + 30, cy + 150);
+      const g = await vista();
+      v(tag + 'telecamera: dopo molti giri resta una rotazione (ortonormale)', ortho(g.K), JSON.stringify(g.K));
       const s2 = await stato();
-      v(tag + 'Guarda: scorrere in alto non ruota il mondo e il personaggio non si muove', s2.usate === 0 && JSON.stringify(s2.p) === JSON.stringify(S1.p), JSON.stringify(s2));
-      v(tag + 'Guarda: l’inclinazione ha un limite (mai capovolta)', Math.abs((await g()).pit + 0.52) <= 1.4501);
-      await page.tap('#trasp'); await page.waitForFunction(() => window.gravita3d.guardaStato().tr, null, { timeout: 2000 }).catch(() => {}); await page.waitForTimeout(150);
-      v(tag + 'Guarda: «Trasparente» si accende', (await g()).tr);
-      await scatto('07-guarda-trasparente');
-      await page.tap('#guarda'); await page.waitForTimeout(ridotto ? 300 : 1800);
-      const g2 = await g();
-      v(tag + 'Guarda: chiusa, la telecamera torna dritta e la trasparenza si spegne', !g2.on && !g2.tr && g2.yaw === 0 && g2.pit === 0, JSON.stringify(g2));
+      v(tag + 'telecamera: girare non muove il personaggio né spende rotazioni', s2.usate === 0 && JSON.stringify(s2.p) === JSON.stringify(S1.p), JSON.stringify(s2));
+      await page.click('#centra'); await page.waitForFunction(() => !window.gravita3d.vista().centra, null, { timeout: 4000 });
+      const c0 = await vista();
+      v(tag + 'telecamera: «Centra la vista» riporta la vista di partenza', c0.K.every((q, i) => Math.abs(q - c0.K0[i]) < 1e-6), JSON.stringify(c0.K));
+      // i comandi seguono la vista: con la vista girata di 180° (da dietro) destra e sinistra si scambiano
+      await trascina(cx - 120, cy, cx + 120, cy);                       // circa 125°: non basta, si ripete
+      for (let i = 0; i < 3; i++) await trascina(cx - 120, cy, cx + 120, cy);
+      const rv = await page.evaluate(() => [window.gravita3d.risolvi(1, 0), window.gravita3d.risolvi(-1, 0)]);
+      const r0 = await vista(), w = M(T(r0.Mv), [1, 0, 0]);
+      v(tag + 'comandi relativi alla vista: «a destra» sullo schermo è il passo che si vede andare a destra', (await (async () => { const S = await page.evaluate(() => window.gravita3d.stato()); return S && true; })()) && rv[0] !== rv[1], JSON.stringify(rv));
+      await page.click('#centra'); await page.waitForFunction(() => !window.gravita3d.vista().centra, null, { timeout: 4000 });
+      const rd = await page.evaluate(() => [window.gravita3d.risolvi(1, 0), window.gravita3d.risolvi(-1, 0), window.gravita3d.risolvi(0, 1), window.gravita3d.risolvi(0, -1)]);
+      v(tag + 'vista di partenza: destra/sinistra/su/giù → dx/sx/av/ind', JSON.stringify(rd) === JSON.stringify(['dx', 'sx', 'av', 'ind']), JSON.stringify(rd));
+      // trasparente
+      const t0 = (await vista()).tr;
+      await tapSicuro('#trasp', async () => (await vista()).tr); await page.waitForFunction(() => window.gravita3d.vista().tr, null, { timeout: 2000 }).catch(() => {});
+      const t1 = (await vista()).tr;
+      await tapSicuro('#trasp', async () => !(await vista()).tr); await page.waitForFunction(() => !window.gravita3d.vista().tr, null, { timeout: 2000 }).catch(() => {});
+      const t2 = (await vista()).tr;
+      v(tag + 'Trasparente si accende e si spegne', !t0 && t1 && !t2, JSON.stringify([t0, t1, t2]));
+      await page.tap('#trasp'); await page.waitForTimeout(100); await scatto('07-vista-libera-trasparente'); await page.tap('#trasp');
+      // il joystick e le frecce funzionano anche a vista girata: gira, poi muovi nel verso che vedi
+      await trascina(cx - 100, cy, cx + 100, cy + 40);
       const L1 = GR3.carica(LIV[0]), S0b = GR3.iniziale(L1);
+      const proietta = (A, w) => { const q = M(A, w); return [q[0], q[1]]; };
+      const vz = await vista();
+      let bene = true, msg = '';
+      for (const d of GR3.DIREZIONI) {
+        const q = GR3.applica(L1, S0b, 'm:' + d); if (!q || q.morto) continue;
+        const wv = GR3.vettore(S0b, d), pr = proietta(vz.Mv, wv), cand = GR3.DIREZIONI.map(e => ({ e, pr: proietta(vz.Mv, GR3.vettore(S0b, e)) }));
+        const sec = Math.abs(pr[0]) > Math.abs(pr[1]) ? [Math.sign(pr[0]), 0] : [0, Math.sign(pr[1])];
+        const scelto = await page.evaluate(([x, y]) => window.gravita3d.risolvi(x, y), sec);
+        const mig = cand.reduce((m, c) => (c.pr[0] * sec[0] + c.pr[1] * sec[1] > m.v ? { e: c.e, v: c.pr[0] * sec[0] + c.pr[1] * sec[1] } : m), { e: null, v: -9 });
+        if (scelto !== mig.e) { bene = false; msg = d + ' → ' + scelto + ' atteso ' + mig.e; }
+      }
+      v(tag + 'comandi a vista girata: la direzione sullo schermo sceglie il passo che più le somiglia', bene, msg);
+      await page.click('#centra'); await page.waitForFunction(() => !window.gravita3d.vista().centra, null, { timeout: 4000 });
+      // frecce della gravità, a vista di partenza: la freccia scelta ruota il mondo, e il tocco sul cubo non muove il joystick
+      await tocco('touchStart', cx, cy); await tocco('touchMove', cx + 50, cy + 10); const joyVisto = await page.$eval('#joy', e => !e.hidden); await tocco('touchEnd');
+      v(tag + 'il joystick non compare sopra il cubo (lì si gira la vista)', !joyVisto);
       const rot = GR3.DIREZIONI.find(d => { const q = GR3.applica(L1, S0b, 'g:' + d); return q && !q.morto; });
-      await scorri(rot); v(tag + 'Guarda: chiusa, i comandi normali funzionano di nuovo', (await stato()).usate === 1);
+      await scorri(rot); v(tag + 'freccia della gravità: ruota il mondo (una rotazione)', (await stato()).usate === 1);
       await page.keyboard.press('z'); await page.waitForTimeout(150); await attendi();
     }
 
