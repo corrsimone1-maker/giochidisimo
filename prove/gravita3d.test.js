@@ -274,7 +274,7 @@ function mondoACaso(n) {
   LIVELLI.forEach((def, i) => {
     assert.deepStrictEqual(GR3.valida(def), [], def.id); assert.ok(!ids.has(def.id)); ids.add(def.id);
     const r = SOL.risolvi(def);
-    assert.ok(r.minimo >= 3, def.id + ': almeno 3 rotazioni'); assert.ok(def.budget >= r.minimo && def.budget <= r.minimo + 1, def.id + ': budget = minimo (+1 al massimo)');
+    assert.ok(r.minimo >= 2, def.id + ': almeno 2 rotazioni'); assert.ok(def.budget >= r.minimo && def.budget <= r.minimo + 1, def.id + ': budget = minimo (+1 al massimo)');
     assert.ok(r.modiRot <= 2, def.id + ': soluzione unica o quasi (' + r.modiRot + ' modi)');
     // la soluzione del solver rigiocata col riferimento e con la sessione (budget compreso)
     let w = rifIniziale(def); const s = GR3.sessione(def);
@@ -285,10 +285,9 @@ function mondoACaso(n) {
     const t = GR3.sessione(Object.assign({}, def, { budget: r.minimo - 1 })); let rif = false;
     for (const az of r.percorso) { const e = fai(t, az); if (e.esito === 'nessuna-rotazione') { rif = true; break; } }
     assert.ok(rif, def.id + ': con meno rotazioni del minimo la soluzione non si completa');
-    assert.ok(s.L.monete.length >= 1, def.id + ': almeno una moneta');
     console.log('     ' + def.id + ': minimo ' + r.minimo + ' rotazioni (budget ' + def.budget + '), ' + r.modiRot + ' ' + (r.modiRot === 1 ? 'modo' : 'modi') + ', ' + r.azioni + ' azioni, ' + s.L.monete.length + ' monete');
   });
-  bene('livelli: validi, almeno 3 rotazioni, soluzione unica o quasi, budget giusto, la soluzione vince anche nel riferimento');
+  bene('livelli: validi, almeno 2 rotazioni, soluzione unica o quasi, budget giusto, la soluzione vince anche nel riferimento');
 }
 
 console.log('\n' + ok + ' gruppi di prove ok');

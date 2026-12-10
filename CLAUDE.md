@@ -245,7 +245,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-mental-partite` (tavole a metà di MENTAL, per data, e allenamenti `data|prova`), `gds-mental-storico` (l'esito ufficiale di ogni giorno giocato, con le consegne sbagliate: è «Le mie sfide»);
   - `gds-mental-visto` (il giorno di Roma in cui è stata aperta la sfida di MENTAL, la scrive la pagina di MENTAL e la legge la home per il bordino; sta solo lì, non in `dati`);
   - `gds-traccia` (dove eri rimasto: `area`, `idx` per area), `gds-traccia-storico` (`{ v: 1, t: { idTavola: ['RRUL…'] }, logo }`: le soluzioni trovate come direzioni, cioè i progressi e le stelle);
-  - `gds-gravita` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di azioni e firma della mappa);
+  - `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di azioni e firma della mappa);
   - `gds-traccia-sigillo` (`{ h, l }`: ultimo livello di «completato» calcolato dalla home, `l` = 0/1/2, e l'impronta `h` di storico e tavole con cui è stato calcolato; serve a non far lampeggiare il rettangolo, si può cancellare senza danni);
   - `giochidisimo:7wonders` e `giochidisimo:7wonders:storico`;
   - poker, con il vecchio prefisso `fiches:` (vedi la sezione Poker);
@@ -573,29 +573,36 @@ titolo; si tolgono solo quando Simo dice che è finito.
   il personaggio ma non si spingono; fuori mappa sono persi. Si vince **fermi** sull'uscita con tutte le monete.
 - **`motore.js`** (`self.GR`): `carica`, `valida`, `assesta`, `applica(L, S, az)` (`m:+`, `m:-`, `r:+`, `r:-`; `null` se non valida),
   `vinto`, `chiave`. Mappa: `# X @ E B o S .`; la stanza può essere aperta (fuori = vuoto). Il formato è spiegato in cima al file.
-- **`livelli.js`** (`GRAVITA_CAPITOLI`, `GRAVITA_LIVELLI`): oggi 20 livelli, capitolo I «Il mondo» (13: rotazione, soffitto, vuoto, monete,
-  punte, poi stanze scelte col solver) e II «La materia» (7, coi blocchi). Gli `id` sono le chiavi dei record: non si cambiano.
-  Il budget è il minimo (+1 nei primi livelli). Un livello nuovo si sceglie col solver (`node strumenti/gravita.js` controlla tutti:
-  minimo, quanti modi, se il budget regge; `<id>` stampa la soluzione; `--prova '<json>'` prova una definizione) e col generatore
-  (`node strumenti/gravita-genera.js <rotazioni> [w] [h] [scalate] [seme] [monete] [punte] [blocchi]`, spiegato in cima al file),
-  poi si ritocca a mano per farlo leggere bene.
+- **`livelli.js`** (`GRAVITA_CAPITOLI`, `GRAVITA_LIVELLI`): 26 livelli, capitolo I «Il mondo» (10), II «La materia» (8, coi blocchi),
+  III «Il limite» (8, duri: 7–12 rotazioni). Il 10/12/2026 Simo ha chiesto di togliere i troppo facili (via `mondo-02`, `mondo-06`,
+  `mondo-07`, `materia-02`, `materia-03`: quegli id non si riusano) e di aggiungerne di tosti come gli ultimi. Gli `id` sono le chiavi
+  dei record: non si cambiano. Il budget è il minimo (+1 nei primi livelli). Un livello nuovo si sceglie col solver
+  (`node strumenti/gravita.js` controlla tutti: minimo, modi, **fatica** in bit di decisione, cioè log2 di scelte/buone sommato
+  lungo la soluzione; i facili stanno a 1–5, gli ultimi del I e II a 8–9, il III a 13–27) e col generatore
+  (`DURO=1 node strumenti/gravita-genera.js <rotazioni> <w> <h> <secondi> <seme> <monete> <punte> <blocchi>`, una riga JSON per
+  stanza trovata; si prendono quelle con `inutili: 0` e `modi` 1).
+- **Elenco:** due schede, «Piano» e «3D» (`#3d`), con record e miniature. Ogni capitolo è aperto dall'inizio, dentro si va in ordine
+  (`progressi.js`, `self.GRPROG`: firma, record, `aperto`; lo usano 2D e 3D).
 - **Pagina** (`index.html`): elenco per capitoli con le miniature; la stanza è un SVG che **ruota davvero** (animazione 380 ms).
   Comandi: joystick **fluido** nella zona in basso (compare dove si tocca), rotazione con scorrimento orizzontale sulla stanza
   (a destra = oraria), due dita che ruotano, secondo pollice che tocca la metà destra/sinistra mentre il primo tiene il joystick,
   tasti tondi ↺/↻, tastiera (frecce o A/D = passi, Q/E = rotazioni, Z = annulla). **Annulla** toglie una rotazione oppure tutta la
   camminata di fila. **Ricomincia** chiede due tocchi solo con almeno 6 azioni. Record = meno rotazioni, valido finché la mappa
   (con gravità e budget) non cambia (`firma`).
-- **Dati:** `gds-gravita` (dove eri rimasto: `liv`, `az`) e `gds-gravita-storico` (record per livello, resta sempre).
-- **Demo 3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ; nessun dato salvato):
-  mondo di voxel con sei direzioni di gravità, budget e **vuoto** fuori dal cubo. Comandi (scelta di Simo dopo aver provato
-  «Guarda» e «Muoviti» separati, che non gli piacevano): **telecamera sempre libera**, si trascina sopra il cubo (trackball: la
-  superficie segue il dito, senza limiti; `K` in `index.html`, ortonormalizzata a ogni passo); **joystick** flottante nel terzo basso
-  dello schermo; **gravità** con quattro frecce in basso a destra. Joystick, frecce e tastiera sono **relativi alla vista**
-  (`risolvi(x, y)`: tra i quattro passi del gioco sceglie quello la cui direzione sullo schermo somiglia di più a quella chiesta);
-  se un comando arriva durante un'animazione si risolve alla fine. In basso a sinistra: Annulla, «Trasparente» (blocchi
-  trasparenti) e «Centra la vista». Due livelli («Il cubo», «Il vuoto», quest'ultimo molto difficile e non provato da una persona). Solver in `strumenti/gravita3d.js`.
+- **Dati:** `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`, nel 3D anche `perse`) e `gds-gravita-storico` (record 2D e
+  3D, resta sempre). In `giochi.js` il campo `anche: ['giochi/gravita3d/']` dice a `pulizia.js` che quella pagina è lo stesso gioco.
+- **3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ): mondo di voxel con sei
+  direzioni di gravità, budget e **vuoto** fuori dal cubo. 13 livelli in tre capitoli (`GRAVITA3D_CAPITOLI`), da 3³ con 2 rotazioni a
+  5³ con 8; l'indirizzo è `#idLivello`, l'elenco sta in `../gravita/#3d`. Comandi: **telecamera sempre libera** trascinando sopra il
+  cubo, ma **orbita** (imbardata `yaw` e beccheggio `pitch` limitato), **mai rollio**: la trackball di prima si inclinava e a Simo
+  sembrava strana; due dita (o rotella) per lo zoom; **joystick** flottante nel terzo basso (mentre si tiene, dischetti azzurri sul
+  pavimento mostrano dove si può andare) e quattro frecce per la gravità. Joystick e frecce sono relativi alla vista (`risolvi(x, y)`
+  guarda solo l'imbardata: «su» è allontanarsi, o avvicinarsi se si guarda da sotto). In basso a sinistra Annulla, «Trasparente» e
+  «Centra la vista». Livelli nuovi: `node strumenti/gravita3d.js --duro N rotazioni seme monete punte secondi` (stesse regole del 2D:
+  `inutili: 0`, `modi` 1; fatica da 3 a 34 bit nell'elenco).
   Nel 2D e nel 3D il riferimento delle prove ruota **davvero** il mondo, così il motore non si controlla con se stesso.
-- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D.
+- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D. Da chiarire con Simo: nel
+  3D la rotazione fatale resta spesa, nel piano no.
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
   tutti i livelli); nel browser `prove/gravita.pagina.test.js` e `prove/gravita3d.pagina.test.js` (servono `python3 -m http.server 8765`;
   risolvono tutti i livelli con tocchi veri; `SCATTI=cartella` salva gli screenshot).

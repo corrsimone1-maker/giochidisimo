@@ -30,7 +30,12 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
     const centri = async () => page.evaluate(() => { const r = id => { const b = document.getElementById(id).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }; return { scena: r('scena'), zona: r('zona') }; });
 
     await page.goto(URL); await page.waitForSelector('.liv');
-    v(tag + 'elenco: ' + LIV.length + ' livelli in 2 capitoli, solo il primo aperto', (await page.$$('.liv')).length === LIV.length && (await page.$$('.liv.chiuso')).length === LIV.length - 1 && (await page.$$('.cap')).length === 2);
+    v(tag + 'elenco: ' + LIV.length + ' livelli in 3 capitoli, aperto solo il primo di ogni capitolo', (await page.$$('.liv')).length === LIV.length && (await page.$$('.liv.chiuso')).length === LIV.length - 3 && (await page.$$('.cap')).length === 3);
+    await page.tap('#tab3d'); await page.waitForTimeout(250);
+    v(tag + 'scheda 3D: i livelli 3D con le miniature, e si torna al piano', (await page.$$('.liv')).length === await page.evaluate(() => GRAVITA3D_LIVELLI.length) && (await page.$$('.liv svg path')).length > 100 && page.url().endsWith('#3d'));
+    if (!ridotto) await foto('01b-elenco-3d');
+    await page.tap('#tab2d'); await page.waitForTimeout(250);
+    v(tag + 'scheda Piano: di nuovo i livelli piani', (await page.$$('.liv')).length === LIV.length);
     if (!ridotto) await foto('01-elenco');
 
     /* ---- ogni livello, risolto dall'interfaccia col percorso del solver ---- */
@@ -51,7 +56,7 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       const rec = await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); return s && s.t[id] && s.t[id].m; }, def.id);
       v(tag + def.id + ' «' + def.nome + '» risolto in ' + r.minimo + ' rotazioni (budget ' + def.rotazioni + ')', fin && rec === r.minimo, 'record ' + rec);
       if (def.id === 'mondo-01') await foto('03-risolto');
-      if (def.id === 'materia-03') await foto('04-blocchi-risolto');
+      if (def.id === 'materia-04') await foto('04-blocchi-risolto');
     }
     await page.evaluate(() => { location.hash = ''; }); await page.waitForTimeout(300);
     v(tag + 'dopo tutti: ogni livello con ✓ e niente di chiuso', (await page.$$('.liv.fatto')).length === LIV.length && (await page.$$('.liv.chiuso')).length === 0);
@@ -108,10 +113,10 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       await libera(); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(300); await libera(); s = await stato();
       v('mondo-05: camminare sulla punta uccide, lo stato non cambia', s.p[0] === 2 && s.az === 1, JSON.stringify([s.p, s.az]));
       await foto('08-punta');
-      await apri('mondo-02');
+      await apri('mondo-04');
       await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
       for (let k = 0; k < 4; k++) { await page.tap('#rotDx'); await libera(); } s = await stato();
-      v('budget: alla quarta rotazione (budget 3) quella in più è rifiutata', s.r === 3 && !s.vinto, JSON.stringify([s.r, s.g]));
+      v('mondo-04: alla quarta rotazione (budget 3) quella in più è rifiutata', s.r === 3 && !s.vinto, JSON.stringify([s.r, s.g]));
       v('…con il messaggio', /finite/i.test(await page.$eval('#stato', e => e.textContent)));
       await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
       await apri('mondo-01'); await page.evaluate(() => document.getElementById('ricomincia').click()); await page.waitForTimeout(150);
@@ -137,7 +142,7 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       v('il secondo tocco ricomincia', (await stato()).az === 0);
       await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); s.t['mondo-01'].f = 'vecchia'; localStorage.setItem('gds-gravita-storico', JSON.stringify(s)); location.hash = ''; });
       await page.waitForTimeout(400);
-      v('mappa cambiata: il record vecchio non vale e solo il livello dopo si richiude', (await page.$$('.liv.fatto')).length === LIV.length - 1 && (await page.$$('.liv.chiuso')).length === 1, (await page.$$('.liv.chiuso')).length + ' chiusi');
+      v('mappa cambiata: il record vecchio non vale, ma i livelli già risolti restano aperti', (await page.$$('.liv.fatto')).length === LIV.length - 1 && (await page.$$('.liv.chiuso')).length === 0, (await page.$$('.liv.chiuso')).length + ' chiusi');
       await apri('mondo-01');
       await page.keyboard.press('ArrowRight'); await libera();
       v('tastiera: freccia destra = passo', (await stato()).p.join() === '2,3');

@@ -67,10 +67,10 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .liv.fatto{border-color:rgba(240,101,79,.55)}
 .liv.chiuso{opacity:.38;cursor:default}
 .liv.chiuso .nm::before{content:'🔒 '}
-.demo3d{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 0;padding:14px 16px;border:1px dashed rgba(79,195,247,.5);border-radius:16px;color:var(--testo);text-decoration:none;background:rgba(79,195,247,.06)}
-.demo3d b{font-family:var(--display);font-size:17px}
-.demo3d span{display:block;font-size:13px;color:var(--tenue);margin-top:2px}
-.demo3d i{font-style:normal;font-size:22px;color:var(--cielo)}
+.schede{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 0;padding:4px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.7)}
+.schede button{border:0;border-radius:999px;background:none;padding:9px;font-weight:800;font-size:14.5px;color:var(--tenue);cursor:pointer}
+.schede button[aria-selected="true"]{background:var(--cielo);color:var(--notte)}
+.schede button small{font-weight:700;opacity:.75;margin-left:6px}
 
 /* GIOCO */
 .stato{flex:none;min-height:34px;padding:0 20px;text-align:center;font-size:14px;line-height:1.3;color:var(--tenue);display:flex;align-items:center;justify-content:center}
@@ -165,8 +165,11 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
             <circle cx="32" cy="22" r="9" fill="#F0654F"/><path d="M32 40v14M25 48l7 7 7-7" fill="none" stroke="#EADFC6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <div><h1>Gravità <span class="beta">beta</span></h1><p class="lede">Ruota il mondo: la gravità ti porta dove serve, ma ogni rotazione costa.</p></div>
         </div>
+        <div class="schede" role="tablist">
+          <button type="button" role="tab" id="tab2d">Piano<small></small></button>
+          <button type="button" role="tab" id="tab3d">3D<small></small></button>
+        </div>
         <div id="capitoli"></div>
-        <a class="demo3d" href="../gravita3d/"><div><b>Demo in 3D</b><span>Due stanze nello spazio: la gravità ha sei direzioni.</span></div><i>›</i></a>
       </div>
     </div>
   </section>
@@ -207,19 +210,23 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
   </div>
 </div>
 
+<script src="progressi.js"></script>
 <script src="motore.js"></script>
 <script src="livelli.js"></script>
+<script src="../gravita3d/livelli3d.js"></script>
 <script>
 'use strict';
 /* Dati sul telefono (prefisso gds-, mai localStorage.clear):
    gds-gravita          { liv, az }   il livello aperto e le azioni fatte finora (si pulisce dopo 7 giorni)
-   gds-gravita-storico  { v: 1, t: { idLivello: { m, f } } }   m = meno rotazioni con cui è stato risolto, f = firma
-                        della mappa e del budget: se un livello cambia, il record vecchio non vale più. Resta sempre. */
-const K_ST = 'gds-gravita-storico', K_UI = 'gds-gravita';
+   gds-gravita3d        lo stesso per il 3D (lo scrive ../gravita3d/)
+   gds-gravita-storico  i record, 2D e 3D insieme (vedi progressi.js). Restano sempre.
+   Indirizzi: #idLivello apre il livello 2D, niente # l'elenco 2D, #3d l'elenco 3D (i livelli 3D stanno in ../gravita3d/#id). */
+const K_UI = 'gds-gravita', K_UI3 = 'gds-gravita3d';
 const $ = id => document.getElementById(id);
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const LIV = self.GRAVITA_LIVELLI, CAP = self.GRAVITA_CAPITOLI;
+const LIV3 = self.GRAVITA3D_LIVELLI, CAP3 = self.GRAVITA3D_CAPITOLI;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TICK = 70, GIRO = 380;
@@ -227,17 +234,9 @@ const attesa = ms => new Promise(r => setTimeout(r, ms));
 const el = (tag, attr, padre) => { const e = document.createElementNS(SVGNS, tag); for (const k in attr) e.setAttribute(k, attr[k]); if (padre) padre.appendChild(e); return e; };
 
 /* ---------- progressi ---------- */
-const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-const firma = def => fnv(def.mappa.join('/') + '|' + (def.gravita || 'giu') + '|' + def.rotazioni);
-function storico() { const s = leggi(K_ST); return s && s.v === 1 && s.t ? s : { v: 1, t: {} }; }
-function record(def) { const e = storico().t[def.id]; return e && e.f === firma(def) ? e.m : null; }
-function salvaRecord(def, n) {
-  const s = storico(), prima = record(def);
-  if (prima == null || n < prima) { s.t[def.id] = { m: n, f: firma(def) }; scrivi(K_ST, s); return true; }
-  return false;
-}
+const record = def => GRPROG.record(def);
 const indice = id => LIV.findIndex(l => l.id === id);
-const aperto = i => i === 0 || record(LIV[i - 1]) != null;
+const aperto = i => GRPROG.aperto(LIV, i);
 
 /* ---------- disegno dei pezzi (servono sia alla miniatura sia alla stanza) ---------- */
 const PUNTA = 'M.5 .08 L.6 .4 L.92 .5 L.6 .6 L.5 .92 L.4 .6 L.08 .5 L.4 .4 Z';
@@ -257,21 +256,51 @@ function miniatura(def) {
   return s;
 }
 
+/* miniatura 3D: il cubo in assonometria; sopra i solidi si disegnano sempre personaggio, uscita, monete e punte */
+function miniatura3d(def) {
+  const st = def.strati, n = st.length, C = .866, pieno = (x, y, z) => x < n && y < n && z < n && st[y][z][x] === '#';
+  const pr = (x, y, z) => ((x - z) * C).toFixed(2) + ' ' + ((x + z) * .5 - y).toFixed(2);
+  const faccia = (v, col) => '<path d="M' + v.map(q => pr(...q)).join('L') + 'Z" fill="' + col + '" stroke="#141C2F" stroke-width=".07"/>';
+  let s = '<svg viewBox="' + (-n * C - .2) + ' ' + (-n - .2) + ' ' + (2 * n * C + .4) + ' ' + (2 * n + .4) + '" aria-hidden="true" preserveAspectRatio="xMidYMid meet">';
+  s += '<path d="M' + [[0, 0, 0], [n, 0, 0], [n, 0, n], [0, 0, n]].map(q => pr(...q)).join('L') + 'Z" fill="rgba(234,223,198,.07)"/>';
+  const segni = [];
+  for (let k = 0; k <= 3 * n; k++) for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    const z = k - x - y; if (z < 0 || z >= n) continue;
+    const c = st[y][z][x];
+    if (c === '#') {
+      if (!pieno(x, y + 1, z)) s += faccia([[x, y + 1, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], '#EADFC6');
+      if (!pieno(x + 1, y, z)) s += faccia([[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x + 1, y, z + 1]], '#A79E8C');
+      if (!pieno(x, y, z + 1)) s += faccia([[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], '#7F7A70');
+    } else if (c !== '.') segni.push([c, pr(x + .5, y + .5, z + .5).split(' ')]);
+  }
+  for (const [c, [x, y]] of segni) {
+    if (c === '@') s += '<circle cx="' + x + '" cy="' + y + '" r=".38" fill="#F0654F"/>';
+    else if (c === 'E') s += '<circle cx="' + x + '" cy="' + y + '" r=".34" fill="none" stroke="#4FC3F7" stroke-width=".18"/>';
+    else s += '<circle cx="' + x + '" cy="' + y + '" r="' + (c === 'o' ? .27 : .17) + '" fill="' + (c === 'o' ? '#D8A84A' : '#FF4D73') + '"/>';
+  }
+  return s + '</svg>';
+}
+
 function disegnaHub() {
-  const box = $('capitoli'); box.textContent = '';
-  CAP.forEach(c => {
+  const tre = location.hash === '#3d', box = $('capitoli'); box.textContent = '';
+  const lista = tre ? LIV3 : LIV;
+  [['tab2d', LIV, !tre], ['tab3d', LIV3, tre]].forEach(([id, l, su]) => {
+    $(id).setAttribute('aria-selected', su);
+    $(id).querySelector('small').textContent = l.filter(d => record(d) != null).length + '/' + l.length;
+  });
+  (tre ? CAP3 : CAP).forEach(c => {
     const h = document.createElement('div'); h.className = 'cap';
     h.innerHTML = '<b>' + c.sigla + '</b><h2>' + c.nome + '</h2><span>' + (c.idea || '') + '</span>';
     box.appendChild(h);
     const g = document.createElement('div'); g.className = 'griglia'; box.appendChild(g);
-    LIV.forEach((def, i) => {
+    lista.forEach((def, i) => {
       if (def.capitolo !== c.id) return;
-      const m = record(def), ap = aperto(i);
+      const m = record(def), ap = GRPROG.aperto(lista, i);
       const b = document.createElement('button'); b.type = 'button';
       b.className = 'liv' + (m != null ? ' fatto' : '') + (ap ? '' : ' chiuso');
       b.dataset.id = def.id; b.disabled = !ap;
-      b.innerHTML = miniatura(def) + '<div class="n">' + (i + 1) + '</div><div class="nm">' + def.nome + '</div>' + (m != null ? '<div class="ok">✓ ' + m + '/' + def.rotazioni + '</div>' : '');
-      b.addEventListener('click', () => { location.hash = def.id; });
+      b.innerHTML = (tre ? miniatura3d(def) : miniatura(def)) + '<div class="n">' + (i + 1) + '</div><div class="nm">' + def.nome + '</div>' + (m != null ? '<div class="ok">✓ ' + m + '/' + (tre ? def.budget : def.rotazioni) + '</div>' : '');
+      b.addEventListener('click', () => { if (tre) location.href = '../gravita3d/#' + def.id; else location.hash = def.id; });
       g.appendChild(b);
     });
   });
@@ -490,7 +519,7 @@ function ricomincia() {
 
 function fine(nuovo) {
   const n = G.S.r, bud = G.def.rotazioni;
-  const migliore = nuovo ? salvaRecord(G.def, n) : false;
+  const migliore = nuovo ? GRPROG.salva(G.def, n) : false;
   const rec = record(G.def);
   $('fineTesto').innerHTML = 'In <b>' + n + '</b> ' + (n === 1 ? 'rotazione' : 'rotazioni') + ' su ' + bud + '.' + (migliore && rec === n && n < bud ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
   $('avanti').hidden = G.i >= LIV.length - 1;
@@ -606,16 +635,18 @@ function dueTocchi(btn, testo, fa, serve) {
     clearTimeout(t); btn.classList.remove('armato'); btn.textContent = testo; fa();
   });
 }
-dueTocchi($('reset'), 'Reset', () => { try { localStorage.removeItem(K_ST); localStorage.removeItem(K_UI); } catch (e) {} disegnaHub(); });
+dueTocchi($('reset'), 'Reset', () => { try { [GRPROG.K, K_UI, K_UI3].forEach(k => localStorage.removeItem(k)); } catch (e) {} disegnaHub(); });
 dueTocchi($('ricomincia'), 'Ricomincia', ricomincia, () => G && G.az.length >= 6);   // con poche azioni ricomincia subito: c'è Annulla
 
 /* ---------- navigazione: #idLivello apre il livello, niente # l'elenco ---------- */
 function rotta() {
   const id = decodeURIComponent(location.hash.replace(/^#/, ''));
   camminata.dir = 0;
-  if (id) apri(id);
+  if (id && id !== '3d') apri(id);
   else { G = null; $('gioco').hidden = true; $('fine').hidden = true; $('hub').hidden = false; disegnaHub(); if (window.gdsAppare) gdsAppare($('hub')); }
 }
+$('tab2d').addEventListener('click', () => { if (location.hash) location.hash = ''; });
+$('tab3d').addEventListener('click', () => { location.hash = '3d'; });
 addEventListener('hashchange', rotta);
 addEventListener('pageshow', e => { if (e.persisted) rotta(); });
 rotta();

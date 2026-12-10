@@ -36,15 +36,12 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .top{flex:none;display:flex;align-items:center;gap:8px;padding:8px 16px 2px;min-height:46px}
 .back{flex:none;border:0;background:none;padding:8px 0;color:var(--oro);font-weight:700;font-size:15px;text-decoration:none}
-.tit{flex:1;min-width:0;text-align:center;font-family:var(--display);font-weight:800;font-size:19px;white-space:nowrap}
-.beta{font-family:var(--ui);font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;vertical-align:middle;padding:2px 7px;border:1px solid var(--oro);border-radius:99px;color:var(--oro);margin-left:6px}
+.tit{flex:1;min-width:0;text-align:center;font-family:var(--display);font-weight:800;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tit small{display:block;font-family:var(--ui);font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue)}
 .linkbtn{flex:none;border:0;background:none;padding:8px 0;color:var(--tenue);font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-width:78px;text-align:right}
 .linkbtn.armato{color:var(--corallo-2)}
 .stato{flex:none;display:flex;align-items:center;gap:12px;padding:2px 16px 6px;min-height:38px}
-.chips{flex:none;display:flex;gap:6px}
-.chips button{width:32px;height:32px;border-radius:50%;border:1px solid var(--riga);background:rgba(27,37,64,.9);font-family:var(--display);font-weight:800;font-size:14px;cursor:pointer;padding:0}
-.chips button.on{background:var(--azzurro);border-color:var(--azzurro);color:var(--notte)}
-.nota{flex:1;min-width:0;font-size:13.5px;line-height:1.3;color:var(--tenue)}
+.nota{flex:1;min-width:0;text-align:center;font-size:13.5px;line-height:1.3;color:var(--tenue)}
 .scena{position:relative;flex:1;min-height:0;touch-action:none;overflow:hidden}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:absolute;top:8px;pointer-events:none;display:flex;flex-direction:column;gap:5px}
@@ -87,22 +84,23 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .riquadro p{margin:0 0 16px;color:var(--tenue);font-size:15px;line-height:1.4}
 .riquadro p b{color:var(--testo)}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:16px;margin-top:8px;background:var(--azzurro);color:var(--notte);cursor:pointer}
+a.btn{text-decoration:none;text-align:center}
 .btn.sec{background:transparent;border:1px solid var(--riga);color:var(--testo);font-weight:700}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <a class="back" href="../../">‹ Giochi</a>
-    <div class="tit">Gravità 3D <span class="beta">demo</span></div>
+    <a class="back" href="../gravita/#3d">‹ Livelli</a>
+    <div class="tit" id="titolo"></div>
     <button class="linkbtn" id="ricomincia" type="button">Ricomincia</button>
   </header>
-  <div class="stato"><div class="chips" id="chips"></div><div class="nota" id="nota"></div></div>
+  <div class="stato"><div class="nota" id="nota"></div></div>
   <div class="scena" id="scena">
     <canvas id="gl"></canvas>
     <div class="hud sx"><div class="et">Rotazioni</div><div class="pall" id="pall"></div></div>
     <div class="hud dx"><div class="et">Monete</div><div class="mon" id="mon"></div></div>
-    <div class="guida su" id="guidaSu"><span>Trascina sul cubo per girarlo</span></div>
+    <div class="guida su" id="guidaSu"><span>Trascina sul cubo per guardarlo intorno</span></div>
     <div class="guida giu" id="guidaGiu"><span>Trascina qui per muoverti</span></div>
     <div id="joy" hidden><div class="manopola"></div></div>
     <div id="toast"></div>
@@ -112,13 +110,13 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <button id="centra" type="button">Centra la vista</button>
     </div>
     <div class="pad" id="pad" aria-label="Cambia la gravità">
-      <button id="gsu" data-s="av" style="grid-area:1/2" type="button" aria-label="La gravità tira verso l’alto">↑</button>
+      <button id="gsu" data-s="av" style="grid-area:1/2" type="button" aria-label="La gravità tira verso il fondo">↑</button>
       <button id="gsx" data-s="sx" style="grid-area:2/1" type="button" aria-label="La gravità tira verso sinistra">←</button>
       <div class="et">Gravità</div>
       <button id="gdx" data-s="dx" style="grid-area:2/3" type="button" aria-label="La gravità tira verso destra">→</button>
-      <button id="ggiu" data-s="ind" style="grid-area:3/2" type="button" aria-label="La gravità tira verso il basso">↓</button>
+      <button id="ggiu" data-s="ind" style="grid-area:3/2" type="button" aria-label="La gravità tira verso di te">↓</button>
     </div>
-    <div id="nogl" hidden>Questa demo usa WebGL2 e il tuo browser non lo offre.<br>Prova con un altro browser o un altro telefono.</div>
+    <div id="nogl" hidden>Il 3D usa WebGL2 e il tuo browser non lo offre.<br>Prova con un altro browser o un altro telefono.</div>
   </div>
   <div class="overlay velo" id="fine" hidden>
     <div class="riquadro">
@@ -126,19 +124,23 @@ button{font:inherit;color:inherit;touch-action:manipulation}
       <p id="fineTesto"></p>
       <button class="btn" id="avanti" type="button">Livello successivo</button>
       <button class="btn sec" id="rigioca" type="button">Rigioca</button>
+      <a class="btn sec" id="elenco" href="../gravita/#3d">Tutti i livelli</a>
     </div>
   </div>
 </div>
 
+<script src="../gravita/progressi.js"></script>
 <script src="motore3d.js"></script>
 <script src="livelli3d.js"></script>
 <script>
 'use strict';
-/* GRAVITÀ 3D (demo). Niente dati sul telefono. Le regole stanno in motore3d.js (spiegate in cima); qui c'è solo la vista.
+/* GRAVITÀ 3D. Dati: gds-gravita3d { liv, az, perse } (la partita aperta) e i record in gds-gravita-storico
+   (../gravita/progressi.js). L'indirizzo è #idLivello; l'elenco sta in ../gravita/#3d. Le regole stanno in motore3d.js (spiegate in cima); qui c'è solo la vista.
    Vista: la gravità tira sempre verso il basso dello schermo. Lo stato del motore dice quali versori del mondo sono «destra» (r),
    «su» (u) e «verso chi guarda» (f): la matrice B ha per righe r, u, f e porta un punto del mondo nelle coordinate dello schermo.
    Quando il mondo ruota, B(t) = Rot(asse dello schermo, ±90°·ease(t)) · B_vecchia. Camera: prospettiva leggera, vista dall'alto
-   di 30° (si vedono i pavimenti, cioè le facce su cui si sta in piedi). */
+   di 30° (si vedono i pavimenti, cioè le facce su cui si sta in piedi). La telecamera orbita (imbardata e
+   beccheggio, mai rollio): «giù» resta sempre giù. */
 const $ = id => document.getElementById(id);
 const LIV = self.GRAVITA3D_LIVELLI, GR3 = self.GR3;
 const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -165,7 +167,7 @@ if (!gl) { $('nogl').hidden = false; $('annulla').hidden = true; document.queryS
 else gioco();
 
 function gioco() {
-  const FOV = 38 * Math.PI / 180, PITCH = 0.52;
+  const FOV = 38 * Math.PI / 180, PITCH = 0.55, YAW = 0.38, PMIN = -0.9, PMAX = 1.45;
   const COL = { avorio: [0.918, 0.875, 0.776], corallo: [0.941, 0.396, 0.31], oro: [0.847, 0.659, 0.29], oroChiaro: [1.0, 0.82, 0.38], rosso: [0.91, 0.2, 0.353], azzurro: [0.31, 0.765, 0.969], fondo: [0.047, 0.067, 0.125], nero: [0, 0, 0] };
 
   function programma(vs, fs) {
@@ -287,35 +289,25 @@ void main(){
 
   /* ---------- gioco ---------- */
   let P = null, Lv = null, liv = 0, fineLivello = false, anim = null, pend = null;
-  /* Telecamera libera: K è la rotazione scelta col dito (trackball: la superficie segue il dito). La vista è K · (ondeggio · B).
-     Joystick e frecce della gravità sono relativi alla vista: si va dove si vede sullo schermo. */
-  const K0 = rotX(PITCH);
-  let K = K0.slice();
+  /* Telecamera libera ma «con i piedi per terra»: gira attorno alla verticale (yaw) e si alza o abbassa (pitch),
+     senza mai inclinarsi di lato. K = Rx(pitch) · Ry(yaw), la vista è K · B. Due dita avvicinano (zoom). */
+  const cam = { yaw: YAW, pitch: PITCH, zoom: 1 };
+  const matK = () => mul3(rotX(cam.pitch), rotY(cam.yaw));
   const GV = { tr: false, centra: false };
-  const trasp3 = M => [M[0], M[3], M[6], M[1], M[4], M[7], M[2], M[5], M[8]];
-  function ortonorma(M) {
-    const n = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-    const a = n([M[0], M[1], M[2]]); let b = [M[3], M[4], M[5]]; const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b = n([b[0] - d * a[0], b[1] - d * a[1], b[2] - d * a[2]]);
-    return [a[0], a[1], a[2], b[0], b[1], b[2], a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  }
-  function rodrigues(ax, th) {
-    const c = Math.cos(th), sn = Math.sin(th), t = 1 - c, [x, y, z] = ax;
-    return [t * x * x + c, t * x * y - sn * z, t * x * z + sn * y, t * x * y + sn * z, t * y * y + c, t * y * z - sn * x, t * x * z - sn * y, t * y * z + sn * x, t * z * z + c];
-  }
-  /* un passo di K verso K0 lungo la rotazione più corta (per «Centra la vista») */
+  /* un passo verso la vista di partenza (per «Centra la vista») */
   function versoCentro(f) {
-    const Q = mul3(K0, trasp3(K)), th = Math.acos(Math.max(-1, Math.min(1, (Q[0] + Q[4] + Q[8] - 1) / 2)));
-    if (th < 0.012 || f >= 1) { K = K0.slice(); return true; }
-    let ax;
-    if (Math.PI - th < 0.03) { const col = [0, 1, 2].map(j => [Q[j] + (j === 0), Q[3 + j] + (j === 1), Q[6 + j] + (j === 2)]).sort((p, q) => Math.hypot(...q) - Math.hypot(...p))[0]; const l = Math.hypot(...col) || 1; ax = col.map(v => v / l); }
-    else { ax = [Q[7] - Q[5], Q[2] - Q[6], Q[3] - Q[1]]; const l = Math.hypot(...ax) || 1; ax = ax.map(v => v / l); }
-    K = ortonorma(mul3(rodrigues(ax, th * f), K)); return false;
+    const dy = Math.atan2(Math.sin(YAW - cam.yaw), Math.cos(YAW - cam.yaw)), dp = PITCH - cam.pitch, dz = 1 - cam.zoom;
+    if (f >= 1 || Math.abs(dy) + Math.abs(dp) + Math.abs(dz) < 0.01) { cam.yaw = YAW; cam.pitch = PITCH; cam.zoom = 1; return true; }
+    cam.yaw += dy * f; cam.pitch += dp * f; cam.zoom += dz * f; return false;
   }
-  /* il comando in una direzione dello SCHERMO (x a destra, y in alto) → quale dei quattro passi/gravità del gioco gli somiglia di più */
+  /* Il comando (x a destra, y in alto) → quale dei quattro passi o gravità del gioco. Conta solo come è girata la
+     telecamera attorno alla verticale: «su» è allontanarsi da chi guarda (guardando da sotto, avvicinarsi, perché
+     lì il lontano sta in basso). Così non dipende da quanto si guarda dall'alto. */
   function risolvi(sxv, syv) {
-    const S = P.S, M = mul3(K, matB(S)); let best = 'dx', bd = -Infinity;
+    const S = P.S, M = mul3(rotY(cam.yaw), matB(S)), alto = cam.pitch < -0.1 ? -syv : syv;
+    let best = 'dx', bd = -Infinity;
     for (const d of GR3.DIREZIONI) {
-      const w = GR3.vettore(S, d), vx = M[0] * w[0] + M[1] * w[1] + M[2] * w[2], vy = M[3] * w[0] + M[4] * w[1] + M[5] * w[2], dot = vx * sxv + vy * syv;
+      const w = GR3.vettore(S, d), vx = M[0] * w[0] + M[1] * w[1] + M[2] * w[2], vz = M[6] * w[0] + M[7] * w[1] + M[8] * w[2], dot = vx * sxv - vz * alto;
       if (dot > bd + 1e-9) { bd = dot; best = d; }
     }
     return best;
@@ -403,7 +395,7 @@ void main(){
     if (e.esito === 'bloccato') { lancia([segUrto(S0, GR3.vettore(S0, az.slice(2)))], () => { sincronizza(P.S); aggiornaHud(); }); return; }
     if (e.esito === 'nessuna-rotazione') { toast('Niente rotazioni: annulla o ricomincia', true); const p = $('pall'); p.classList.remove('scuoti'); void p.offsetWidth; p.classList.add('scuoti'); return; }
     if (az[0] === 'm') guidaUsata('Giu');
-    aggiornaHud();
+    aggiornaHud(); salvaUi();
     lancia(costruisci(az, S0, e.r), () => {
       sincronizza(P.S); aggiornaHud();
       if (e.esito === 'ok' && e.vinto) { vittoria(); return; }
@@ -413,18 +405,21 @@ void main(){
   function annulla() {
     if (!P || anim || fineLivello) return;
     pend = null;
-    if (GR3.annulla(P)) { sincronizza(P.S); aggiornaHud(); }
+    if (GR3.annulla(P)) { sincronizza(P.S); aggiornaHud(); salvaUi(); }
   }
   function ricomincia() {
     if (!P) return;
     anim = null; pend = null; fineLivello = false; $('fine').hidden = true;
-    GR3.ricomincia(P); sincronizza(P.S); aggiornaHud();
+    GR3.ricomincia(P); sincronizza(P.S); aggiornaHud(); salvaUi();
   }
   function vittoria() {
     fineLivello = true; V.vinta = ora();
+    const n = GR3.usate(P), def = LIV[liv], migliore = GRPROG.salva(def, n), rec = GRPROG.record(def);
+    salvaUi();
+    const mio = P;
     setTimeout(() => {
-      const n = GR3.usate(P);
-      $('fineTesto').innerHTML = 'Rotazioni usate: <b>' + n + '</b> su ' + P.budget + '.' + (P.morti ? '<br>Cadute: <b>' + P.morti + '</b>.' : '<br>Senza cadute!');
+      if (P !== mio || !fineLivello) return;
+      $('fineTesto').innerHTML = 'Rotazioni usate: <b>' + n + '</b> su ' + P.budget + '.' + (migliore && n < P.budget ? '<br>Nuovo record!' : rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : '') + (P.morti ? '<br>Cadute: <b>' + P.morti + '</b>.' : '<br>Senza cadute!');
       $('avanti').hidden = liv >= LIV.length - 1;
       $('fine').hidden = false; if (window.gdsAppare) gdsAppare($('fine'));
     }, ridotto ? 0 : 700);
@@ -437,24 +432,39 @@ void main(){
     const rim = GR3.rimaste(P), perse = P.perse, pall = $('pall');
     pall.textContent = '';
     for (let i = 0; i < P.budget; i++) { const d = document.createElement('i'); d.className = i < rim ? '' : (i < rim + perse ? 'persa' : 'usata'); pall.appendChild(d); }
-    const mon = $('mon'); mon.textContent = '';
+    const mon = $('mon'); mon.textContent = ''; mon.parentElement.hidden = !Lv.monete.length;
     for (let i = 0; i < Lv.monete.length; i++) { const d = document.createElement('i'); if ((P.S.c >> i) & 1) d.className = 'presa'; mon.appendChild(d); }
     $('annulla').disabled = !P.storia.length || !!anim;
   }
-  function chips() {
-    const c = $('chips'); c.textContent = '';
-    LIV.forEach((def, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1; b.className = i === liv ? 'on' : ''; b.setAttribute('aria-label', 'Livello ' + (i + 1)); b.addEventListener('click', () => { location.hash = String(i + 1); }); c.appendChild(b); });
+  function salvaUi() {
+    try { localStorage.setItem('gds-gravita3d', JSON.stringify({ liv: LIV[liv].id, az: fineLivello ? [] : P.storia.map(h => h.az), perse: fineLivello ? 0 : P.perse })); } catch (e) {}
+  }
+  /* riprende la partita lasciata a metà (solo azioni ancora valide) */
+  function riprendi() {
+    let u = null; try { u = JSON.parse(localStorage.getItem('gds-gravita3d')); } catch (e) {}
+    if (!u || u.liv !== LIV[liv].id || !Array.isArray(u.az)) return;
+    for (const az of u.az) { if (GR3.fai(P, az).esito !== 'ok') break; }
+    P.perse = Math.max(0, Math.min(P.budget - GR3.usate(P), Math.trunc(u.perse) || 0));
   }
   const guidaVista = { Su: false, Giu: false };
   function guidaUsata(k) { if (guidaVista[k]) return; guidaVista[k] = true; $('guida' + k).classList.add('nascosta'); }
   function apri(i) {
-    liv = Math.max(0, Math.min(LIV.length - 1, i));
+    liv = i;
     const def = LIV[liv]; P = GR3.sessione(def); Lv = P.L;
     anim = null; pend = null; fineLivello = false; V.vinta = 0; V.coinT = Lv.monete.map(() => -1);
+    riprendi();
+    cam.yaw = YAW; cam.pitch = PITCH; cam.zoom = 1; GV.centra = false;
     costruisciSolidi(Lv); sincronizza(P.S);
-    $('nota').textContent = def.nota || ''; $('fine').hidden = true; chips(); aggiornaHud();
+    $('titolo').textContent = def.nome;
+    const s = document.createElement('small'); s.textContent = '3D · livello ' + (liv + 1); $('titolo').appendChild(s);
+    $('nota').textContent = def.nota || ''; $('fine').hidden = true; aggiornaHud(); salvaUi();
+    fineLivello = GR3.vinto(Lv, P.S);
   }
-  const rotta = () => apri((parseInt(location.hash.replace('#', ''), 10) || 1) - 1);
+  function rotta() {
+    const i = LIV.findIndex(l => l.id === location.hash.slice(1));
+    if (i < 0 || !GRPROG.aperto(LIV, i)) { location.replace('../gravita/#3d'); return; }
+    apri(i);
+  }
 
   /* ----- comandi: joystick flottante in basso, telecamera libera sopra il cubo, frecce della gravità ----- */
   const scena = $('scena'), dita = new Map();
@@ -469,19 +479,25 @@ void main(){
   scena.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
     const r = scena.getBoundingClientRect(), zona = e.clientY - r.top > r.height * 0.66 ? 'joy' : 'orb';
-    const d = { zona, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, dir: null, fatto: false, t: 0 };
+    const d = { zona, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, dir: null, t: 0 };
     dita.set(e.pointerId, d);
     try { scena.setPointerCapture(e.pointerId); } catch (_) {}
     if (zona === 'joy') mostraJoy(e.clientX - r.left, e.clientY - r.top);
     else GV.centra = false;
     e.preventDefault();
   });
+  const ruotaCam = (dx, dy) => { cam.yaw += dx * 0.0085; cam.pitch = Math.max(PMIN, Math.min(PMAX, cam.pitch + dy * 0.007)); };
+  const zooma = k => { cam.zoom = Math.max(0.7, Math.min(1.8, cam.zoom * k)); };
   scena.addEventListener('pointermove', e => {
     const d = dita.get(e.pointerId); if (!d) return;
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
     if (d.zona === 'orb') {
-      const ax = (e.clientX - d.lx) * 0.009, ay = (e.clientY - d.ly) * 0.009; d.lx = e.clientX; d.ly = e.clientY;
-      if (ax || ay) { K = ortonorma(mul3(mul3(rotY(ax), rotX(ay)), K)); guidaUsata('Su'); }
+      const altro = [...dita.values()].find(x => x !== d && x.zona === 'orb');
+      if (altro) {                                            // due dita sul cubo: avvicinano e allontanano
+        const prima = Math.hypot(d.lx - altro.lx, d.ly - altro.ly), dopo = Math.hypot(e.clientX - altro.lx, e.clientY - altro.ly);
+        if (prima > 20 && dopo > 20) zooma(dopo / prima);
+      } else if (e.clientX !== d.lx || e.clientY !== d.ly) { ruotaCam(e.clientX - d.lx, e.clientY - d.ly); guidaUsata('Su'); }
+      d.lx = e.clientX; d.ly = e.clientY;
       return;
     }
     const m = Math.min(1, 40 / (Math.hypot(dx, dy) || 1));
@@ -489,11 +505,12 @@ void main(){
     const nd = direzione(dx, dy, d.dir);
     if (nd !== d.dir) {
       d.dir = nd; clearTimeout(d.t);
-      if (nd) { agisciV('m', nd); const rip = () => { agisciV('m', d.dir); d.t = setTimeout(rip, 125); }; d.t = setTimeout(rip, 300); }
+      if (nd) { agisciV('m', nd); const rip = () => { agisciV('m', d.dir); d.t = setTimeout(rip, 135); }; d.t = setTimeout(rip, 330); }
     }
   });
   const fineDito = e => { const d = dita.get(e.pointerId); if (!d) return; clearTimeout(d.t); dita.delete(e.pointerId); if (d.zona === 'joy' && ![...dita.values()].some(x => x.zona === 'joy')) $('joy').hidden = true; };
   scena.addEventListener('pointerup', fineDito); scena.addEventListener('pointercancel', fineDito);
+  scena.addEventListener('wheel', e => { e.preventDefault(); zooma(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
   const TASTI = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'av', ArrowDown: 'ind' }, TASTIR = { a: 'sx', d: 'dx', w: 'av', s: 'ind' };
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -502,11 +519,11 @@ void main(){
     else if (e.key === 'z' || e.key === 'Z') annulla();
   });
   $('trasp').addEventListener('click', () => { GV.tr = !GV.tr; $('trasp').classList.toggle('on', GV.tr); $('trasp').setAttribute('aria-pressed', GV.tr); });
-  $('centra').addEventListener('click', () => { if (ridotto) K = K0.slice(); else GV.centra = true; });
+  $('centra').addEventListener('click', () => { if (ridotto) versoCentro(1); else GV.centra = true; });
   $('pad').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) agisciV('g', b.dataset.s); });
   $('annulla').addEventListener('click', annulla);
   $('rigioca').addEventListener('click', ricomincia);
-  $('avanti').addEventListener('click', () => { location.hash = String(liv + 2); });
+  $('avanti').addEventListener('click', () => { location.hash = LIV[liv + 1].id; });
   (function dueTocchi(btn, testo, fa, serve) {            // due tocchi entro 3 secondi, come il Reset di tutta l'app
     let t = null;
     btn.addEventListener('click', () => {
@@ -539,13 +556,13 @@ void main(){
 
   function disegna(now) {
     adatta();
-    const n = Lv.n, c = (n - 1) / 2, ctr = [c, c, c], sway = ridotto ? 0 : 0.04 * Math.sin(now / 2300);
+    const n = Lv.n, c = (n - 1) / 2;
     // distanza: il cubo deve stare largo ~64% dello schermo (la prospettiva ingrandisce la faccia vicina) e alto ~62%
     const fpx = (H / 2) / Math.tan(FOV / 2);
     if (GV.centra && versoCentro(0.2)) GV.centra = false;
-    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H)) * 1.2;   // un po' più lontano: ruotando, il cubo visto di spigolo è più largo
+    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H)) * 1.2 / cam.zoom;   // un po' più lontano: di spigolo il cubo è più largo
     Pm = prospettiva(FOV, W / H, 1, 120); Pm[9] = -0.1;                          // il cubo sta un po' in alto: sotto c'è il joystick
-    Mv = mul3(K, mul3(rotY(sway), V.B));
+    Mv = mul3(matK(), V.B);
     const sh = V.shake > 0.001 ? V.shake : 0, sx = sh ? (Math.random() - 0.5) * 0.4 * sh : 0, sy = sh ? (Math.random() - 0.5) * 0.4 * sh : 0;
     Vt = [-(Mv[0] * c + Mv[1] * c + Mv[2] * c) + sx, -(Mv[3] * c + Mv[4] * c + Mv[5] * c) + sy, -(Mv[6] * c + Mv[7] * c + Mv[8] * c) - dist];
     gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
@@ -606,6 +623,18 @@ void main(){
         p = cen.slice(); sz = [0.04, 0.04, 0.04]; p[b] = q; sz[d] = n; sz[b] = 0.035; barra(p, sz, COL.rosso, 0.5 * w);
       }
     }
+    // mentre si tiene il joystick: sul pavimento, dove si può andare (più accesa la direzione spinta)
+    const joy = [...dita.values()].find(d => d.zona === 'joy');
+    if (joy && !fineLivello && V.rotT >= 0.999 && V.pAlpha > 0.99) {
+      const S = { p: V.pos.map(Math.round), r: P.S.r, u: P.S.u }, Bn = V.B, base = [Bn[0], Bn[3], Bn[6], Bn[1], Bn[4], Bn[7], Bn[2], Bn[5], Bn[8]];
+      const spinta = joy.dir ? risolvi(SETTORI[joy.dir][0], SETTORI[joy.dir][1]) : null;
+      for (const d of GR3.DIREZIONI) {
+        const v = GR3.vettore(S, d), q = [S.p[0] + v[0], S.p[1] + v[1], S.p[2] + v[2]];
+        if (!GR3.fuori(Lv, q) && Lv.cella[GR3.idx(Lv, q)] === 1) continue;
+        const r = d === spinta ? 0.24 : 0.14;
+        mesh(disco, oggetto([q[0] - S.u[0] * 0.44, q[1] - S.u[1] * 0.44, q[2] - S.u[2] * 0.44], mul3(base, scala3(r, 1, r))), COL.azzurro, d === spinta ? 0.85 : 0.4, 4);
+      }
+    }
     // --- il personaggio visto attraverso i solidi, e le monete (sagoma) ---
     gl.depthMask(false); gl.depthFunc(gl.GREATER); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     if (V.pAlpha > 0.3) mesh(sfera, oggetto(posP, scala3(1, 1, 1)), COL.corallo, 0.4 * V.pAlpha, 4);
@@ -622,8 +651,9 @@ void main(){
     $('annulla').disabled = !P.storia.length || !!anim;
     disegna(now);
   }
-  window.gravita3d = { vista() { return { K: K.slice(), K0: K0.slice(), tr: GV.tr, centra: GV.centra, Mv: Mv.slice() }; }, risolvi(x, y) { return risolvi(x, y); }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
+  window.gravita3d = { vista() { return { K: matK(), K0: mul3(rotX(PITCH), rotY(YAW)), yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, tr: GV.tr, centra: GV.centra, Mv: Mv.slice() }; }, risolvi(x, y) { return risolvi(x, y); }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
   rotta(); requestAnimationFrame(ciclo);
+  addEventListener('pageshow', e => { if (e.persisted) rotta(); });
 }
 </script>
 <script src="../../comune/app.js"></script>

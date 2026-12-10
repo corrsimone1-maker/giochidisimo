@@ -37,7 +37,7 @@
       else if (d.poker) voci.push({ id: 'poker', poker: true });
       else (d.campi || []).forEach(function (c) { voci.push({ id: d.chiave + '.' + c, chiave: d.chiave, campo: c }); });
     });
-    return { id: g.link, voci: voci };
+    return { id: g.link, voci: voci, anche: g.anche || [] };
   });
 
   function chiaviPoker() {
@@ -101,6 +101,7 @@
     var qui = senzaIndice(location.pathname), h = location.hash.toLowerCase();
     return lista.filter(function (g) {
       var u = new URL(g.id, radice);
+      if (g.anche.some(function (a) { return senzaIndice(new URL(a, radice).pathname) === qui; })) return true;   // altre pagine dello stesso gioco
       return senzaIndice(u.pathname) === qui && (!u.hash || !h || u.hash.toLowerCase() === h);
     });
   }

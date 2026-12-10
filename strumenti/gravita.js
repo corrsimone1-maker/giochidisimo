@@ -84,6 +84,60 @@ function senzaMonete(def) {
   return risolvi(d).minimo;
 }
 
+/* Quanto è dura da ragionare. Si esplorano tutti gli stati e per ognuno si calcola quante rotazioni mancano alla
+   vittoria; poi, lungo una soluzione minima, a ogni rotazione si guarda quante scelte ci sono (dove fermarsi
+   camminando × verso del giro, contando gli stati diversi che ne escono) e quante tengono il minimo:
+   bit = somma di log2(scelte/buone). Una stanza con 12 bit si indovina una volta su 4000.
+   vicoli = frazione degli stati da cui non si vince più (bisogna annullare). null se gli stati superano il tetto. */
+function fatica(def, tetto = 20000) {
+  const d = Object.assign({}, def); delete d.rotazioni;
+  const { L, S } = GR.carica(d), r0 = GR.assesta(L, S);
+  if (r0.morte) return null;
+  const nodi = [{ S: r0.S, p: [], z: [], da: [], d: Infinity, vinto: GR.vinto(L, r0.S) }], ids = new Map([[GR.chiave(r0.S), 0]]);
+  for (let i = 0; i < nodi.length; i++) {
+    const n = nodi[i];
+    if (n.vinto) continue;
+    for (const az of GR.AZIONI) {
+      const r = GR.applica(L, n.S, az);
+      if (!r || r.morte) continue;
+      const k = GR.chiave(r.S);
+      let j = ids.get(k);
+      if (j == null) { j = nodi.length; if (j >= tetto) return null; ids.set(k, j); nodi.push({ S: r.S, p: [], z: [], da: [], d: Infinity, vinto: GR.vinto(L, r.S) }); }
+      const costo = az[0] === 'r' ? 1 : 0;
+      (costo ? n.z : n.p).push(j); nodi[j].da.push([i, costo]);
+    }
+  }
+  // distanza (in rotazioni) dalla vittoria, a ritroso: strato per strato
+  let strato = []; nodi.forEach((n, i) => { if (n.vinto) { n.d = 0; strato.push(i); } });
+  for (let k = 0; strato.length; k++) {
+    const dopo = [];
+    while (strato.length) {
+      const i = strato.pop();
+      if (nodi[i].d !== k) continue;
+      for (const [j, costo] of nodi[i].da) {
+        const v = k + costo;
+        if (v < nodi[j].d) { nodi[j].d = v; (costo ? dopo : strato).push(j); }
+      }
+    }
+    strato = dopo;
+  }
+  const minimo = nodi[0].d;
+  if (!isFinite(minimo)) return { minimo: null, stati: nodi.length };
+  let s = 0, bit = 0;
+  for (let r = minimo; r > 0; r--) {
+    const visti = new Set([s]), pila = [s], scelte = new Set();
+    while (pila.length) {
+      const n = nodi[pila.pop()];
+      for (const j of n.z) scelte.add(j);
+      for (const j of n.p) if (!visti.has(j)) { visti.add(j); pila.push(j); }
+    }
+    const buone = [...scelte].filter(j => nodi[j].d <= r - 1);
+    bit += Math.log2(scelte.size / buone.length);
+    s = buone[0];
+  }
+  return { minimo, bit, stati: nodi.length, vicoli: nodi.filter(n => !isFinite(n.d)).length / nodi.length };
+}
+
 /* Mappa a testo con lo stato sopra: utile per guardare una soluzione. */
 function disegna(L, S) {
   const righe = [];
@@ -144,10 +198,11 @@ if (require.main === module) {
       const sm = senzaMonete(def);
       const bud = def.rotazioni;
       const avviso = bud == null ? ' (senza budget)' : bud < r.minimo ? '  ← BUDGET TROPPO BASSO' : '';
-      console.log(def.id.padEnd(10) + ' min ' + String(r.minimo).padStart(2) + ' rot, budget ' + String(bud == null ? '-' : bud).padStart(2) + ', ' + String(r.modi).padStart(3) + ' modi, senza monete ' + String(sm).padStart(2) + ', ' + String(r.stati).padStart(6) + ' stati   ' + r.sequenza + avviso);
+      const f = fatica(def);
+      console.log(def.id.padEnd(10) + (f ? ' fatica ' + f.bit.toFixed(1).padStart(4) + ' bit,' : '') + ' min ' + String(r.minimo).padStart(2) + ' rot, budget ' + String(bud == null ? '-' : bud).padStart(2) + ', ' + String(r.modi).padStart(3) + ' modi, senza monete ' + String(sm).padStart(2) + ', ' + String(r.stati).padStart(6) + ' stati   ' + r.sequenza + avviso);
       if (bud != null && bud < r.minimo) ko++;
     }
     process.exit(ko ? 1 : 0);
   }
 }
-module.exports = { risolvi, senzaMonete, disegna, caricaLivelli };
+module.exports = { risolvi, senzaMonete, fatica, disegna, caricaLivelli };

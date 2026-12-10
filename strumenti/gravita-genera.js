@@ -1,5 +1,6 @@
 // Cerca stanze per GRAVITÀ con una scalata casuale (hill climbing) giudicata dal solver.
 //   node strumenti/gravita-genera.js <rotazioni> [larghezza] [altezza] [scalate] [seme] [monete] [punte] [blocchi]
+//   DURO=1 node strumenti/gravita-genera.js 7 9 8 600 1 2 2 2   cerca per 600 s stanze da almeno 7 rotazioni, dure da ragionare
 //   node strumenti/gravita-genera.js 5 8 7 12 1 1 1 0      cinque rotazioni, stanza 8×7, 12 scalate, seme 1, 1 moneta, 1 punta, nessun blocco
 // Il seme rende la ricerca riproducibile (come negli altri strumenti della repo: chiunque lo lanci ottiene le stesse stanze).
 // Stampa le stanze migliori con minimo di rotazioni, modi (1 = sequenza vincente unica) e quante cose non servono.
@@ -10,7 +11,7 @@
 //     è decorazione e la stanza perde punti (come in MENTAL: ogni indizio serve);
 //   • niente muri a caso: la stanza si deve leggere, quindi pochi muri e fatti a barre.
 const GR = require('../giochi/gravita/motore.js');
-const { risolvi } = require('./gravita.js');
+const { risolvi, fatica } = require('./gravita.js');
 
 function prng(seme) {            // mulberry32
   let a = seme >>> 0;
@@ -122,6 +123,49 @@ function punteggio(m, w, h, bersaglio, o, completo) {
   return { s, r, inutili };
 }
 
+/* Modo «duro» (DURO=1): non insegue un numero preciso di rotazioni ma i bit di decisione (vedi fatica in
+   gravita.js), con almeno `bersaglio` rotazioni. Accetta anche le mutazioni a pari merito, così si muove sui piani. */
+function voto(m, w, h, bersaglio, o) {
+  const d = def(m);
+  if (GR.valida(d).length) return null;
+  const f = fatica(d, 6000);
+  if (!f || f.minimo == null || f.minimo > bersaglio + 4) return null;
+  const interni = conta(m, '#') - (2 * (w + h) - 4);
+  const s = Math.min(f.minimo, bersaglio + 1) * 4 + f.bit * 3 + Math.log2(f.stati)
+    - Math.max(0, bersaglio - f.minimo) * 6 - Math.max(0, interni - Math.round(w * h * 0.2)) * 3 - scollegate(m, w, h) * 3;
+  return { s, f };
+}
+/* quante monete, punte e blocchi si possono togliere senza che cambino minimo e sequenze vincenti */
+function inutili(m, r) {
+  let n = 0;
+  m.forEach((riga, y) => riga.forEach((c, x) => {
+    if (c !== 'o' && c !== 'S' && c !== 'B') return;
+    const z = m.map(q => q.slice()); z[y][x] = '.';
+    if (GR.valida(def(z)).length) return;
+    const q = risolvi(def(z), { maxRot: r.minimo + 2, tetto: 8e4 });
+    if (q.minimo === r.minimo && q.modi === r.modi) n++;
+  }));
+  return n;
+}
+function cercaDura(w, h, bersaglio, seme, o, secondi, passi, avvisa) {
+  const rnd = prng(seme), fine = Date.now() + secondi * 1000;
+  while (Date.now() < fine) {
+    let m = null, p = null;
+    for (let i = 0; i < 400 && !p; i++) { m = iniziale(w, h, o, rnd); p = voto(m, w, h, bersaglio, o); }
+    if (!p) continue;
+    for (let i = 0; i < passi && Date.now() < fine; i++) {
+      let n = muta(m, w, h, o, rnd);
+      if (rnd() < 0.3) n = muta(n, w, h, o, rnd);
+      const q = voto(n, w, h, bersaglio, o);
+      if (q && q.s >= p.s) { m = n; p = q; }
+    }
+    if (p.f.minimo < bersaglio) continue;
+    const r = risolvi(def(m), { maxRot: p.f.minimo + 2, tetto: 8e4 });
+    if (r.minimo == null || r.modi > 3) continue;
+    avvisa({ mappa: testo(m), minimo: r.minimo, modi: r.modi, bit: +p.f.bit.toFixed(1), stati: p.f.stati, vicoli: +p.f.vicoli.toFixed(2), inutili: inutili(m, r), sequenza: r.sequenza });
+  }
+}
+
 function cerca(w, h, bersaglio, scalate, seme, o, passi = 500) {
   const rnd = prng(seme), trovate = [];
   for (let t = 0; t < scalate; t++) {
@@ -142,6 +186,10 @@ function cerca(w, h, bersaglio, scalate, seme, o, passi = 500) {
 if (require.main === module) {
   const [bers = 4, w = 8, h = 7, scalate = 12, seme = 1, monete = 1, punte = 1, blocchi = 0] = process.argv.slice(2).map(Number);
   const o = { monete, punte, blocchi, buchi: Number(process.env.BUCHI == null ? 1 : process.env.BUCHI) };
+  if (process.env.DURO) {                       // una riga JSON per ogni stanza trovata; `scalate` = secondi
+    cercaDura(w, h, bers, seme, o, scalate, Number(process.env.PASSI || 1500), t => console.log(JSON.stringify(t)));
+    return;
+  }
   const t0 = Date.now();
   const tr = cerca(w, h, bers, scalate, seme, o);
   for (const { m, p } of tr.slice(0, 6)) {
@@ -150,4 +198,4 @@ if (require.main === module) {
   }
   console.error(tr.length + ' stanze con ' + bers + ' rotazioni su ' + scalate + ' scalate in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
 }
-module.exports = { cerca, punteggio, iniziale, muta, prng };
+module.exports = { cerca, cercaDura, punteggio, iniziale, muta, prng };
