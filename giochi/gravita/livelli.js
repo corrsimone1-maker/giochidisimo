@@ -10,7 +10,7 @@ self.GRAVITA_CAPITOLI = [
   { id: 'limite', sigla: 'III', nome: 'Il limite', idea: 'Tutto insieme, e nessuna rotazione di scorta.' },
 ];
 self.GRAVITA_LIVELLI = [
-  { id: 'mondo-01', capitolo: 'mondo', nome: 'Il pavimento', nota: 'Il mondo ruota: puoi camminare sulle pareti.', rotazioni: 2,
+  { id: 'mondo-01', capitolo: 'mondo', nome: 'Il pavimento', nota: 'Porta la pallina nell’anello azzurro. Se ruoti il mondo, le pareti diventano pavimento.', rotazioni: 2,
     mappa: ['#####',
             '#..E#',
             '#...#',

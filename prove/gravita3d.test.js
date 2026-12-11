@@ -1,4 +1,4 @@
-// Prove della demo 3D di GRAVITÀ: node prove/gravita3d.test.js
+// Prove del 3D di GRAVITÀ: node prove/gravita3d.test.js
 // Motore (giochi/gravita3d/motore3d.js, che ragiona con le basi della vista) contro una seconda implementazione scritta
 // da zero in modo diverso: il mondo viene ruotato DAVVERO (le celle cambiano posto), la gravità è sempre «giù» e i passi sono
 // sempre quelli dello schermo. Poi casi fatti a mano (vuoto, punte, monete, uscita, budget), solver e livelli.
@@ -111,10 +111,9 @@ const muro = (n, f) => { const o = {}; for (let a = 0; a < n; a++) for (let b = 
   const s = parti(mk(3, { '0,1,0': '@', '2,1,2': 'E' }));
   const r = fai(s, 'g:dx');
   assert.strictEqual(r.esito, 'morte'); assert.strictEqual(r.r.morto, 'vuoto');
-  assert.deepStrictEqual(s.S.p, [0, 1, 0]); assert.strictEqual(GR3.rimaste(s), 4);          // la rotazione fatale è spesa
-  assert.strictEqual(s.storia.length, 0);
-  GR3.ricomincia(s); assert.strictEqual(GR3.rimaste(s), 5);
-  bene('rotazione che fa cadere nel vuoto: stato di prima, ma la rotazione è spesa; Ricomincia restituisce il budget');
+  assert.deepStrictEqual(s.S.p, [0, 1, 0]); assert.strictEqual(GR3.rimaste(s), 5);          // la rotazione fatale non si spende (come nel piano)
+  assert.strictEqual(s.storia.length, 0); assert.strictEqual(s.morti, 1);
+  bene('rotazione che fa cadere nel vuoto: stato di prima, nessuna rotazione spesa, una caduta');
 }
 {
   // punte: passo contro una punta, caduta su una punta
@@ -122,9 +121,9 @@ const muro = (n, f) => { const o = {}; for (let a = 0; a < n; a++) for (let b = 
   assert.strictEqual(fai(s, 'm:dx').r.morto, 'punta'); assert.deepStrictEqual(s.S.p, [0, 1, 0]); assert.strictEqual(GR3.rimaste(s), 5);
   const v = parti(mk(3, { '0,1,0': '@', '2,1,0': '^', '2,1,2': 'E' }));
   const r = fai(v, 'g:dx');                                                    // gravità verso x+: cade (1,1,0), poi la punta in (2,1,0)
-  assert.strictEqual(r.esito, 'morte'); assert.strictEqual(r.r.morto, 'punta'); assert.strictEqual(GR3.rimaste(v), 4);
+  assert.strictEqual(r.esito, 'morte'); assert.strictEqual(r.r.morto, 'punta'); assert.strictEqual(GR3.rimaste(v), 5);
   assert.deepStrictEqual(r.r.passi.map(p => p.p.join()), ['1,1,0', '2,1,0']);
-  bene('punta: passo contro una punta e caduta su una punta; la rotazione fatale è spesa');
+  bene('punta: passo contro una punta e caduta su una punta; non si spende niente');
 }
 {
   // monete: raccolte cadendo e camminando
@@ -175,13 +174,13 @@ const muro = (n, f) => { const o = {}; for (let a = 0; a < n; a++) for (let b = 
   assert.ok(GR3.annulla(s)); assert.strictEqual(GR3.rimaste(s), 1);            // annulla la seconda rotazione
   assert.ok(GR3.annulla(s)); assert.strictEqual(GR3.rimaste(s), 2); assert.deepStrictEqual(s.S.p, [1, 1, 1]);
   assert.strictEqual(GR3.annulla(s), false);
-  // una rotazione fatale non si annulla: il budget speso resta anche tornando indietro
+  // una rotazione fatale non entra nella storia: il budget resta quello e Annulla toglie la rotazione buona di prima
   const t = mkS(3); fai(t, 'g:dx');                                            // (2,1,1)
   const r = fai(t, 'g:av');                              // gravità −f (verso z−): dal (2,1,1) cade (2,1,0) e poi esce: vuoto
-  assert.strictEqual(r.esito, 'morte'); assert.strictEqual(GR3.rimaste(t), 1);
-  GR3.annulla(t); assert.strictEqual(GR3.rimaste(t), 2);                       // annullo g:dx (3 − 0 − 1 persa): la perdita della rotazione fatale resta
-  GR3.ricomincia(t); assert.strictEqual(GR3.rimaste(t), 3);
-  bene('budget: rotazioni a zero rifiutate (i passi no); annulla restituisce la rotazione; la rotazione fatale resta spesa; Ricomincia restituisce tutto');
+  assert.strictEqual(r.esito, 'morte'); assert.strictEqual(GR3.rimaste(t), 2);
+  GR3.annulla(t); assert.strictEqual(GR3.rimaste(t), 3);
+  GR3.ricomincia(t); assert.strictEqual(GR3.rimaste(t), 3); assert.strictEqual(t.morti, 0);
+  bene('budget: rotazioni a zero rifiutate (i passi no); annulla restituisce la rotazione; la rotazione fatale non si spende; Ricomincia riporta tutto all’inizio');
 }
 
 /* ---------- 3. motore contro riferimento: mondi e azioni a caso ---------- */

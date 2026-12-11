@@ -51,7 +51,10 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .colonna{max-width:460px;margin:0 auto;padding:6px 16px 28px}
 .marca{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
 .marca svg{width:62px;height:62px;flex:none}
-.beta{font-family:var(--ui);font-size:11px;font-weight:700;letter-spacing:.12em;vertical-align:middle;padding:2px 7px;border:1px solid var(--cielo);border-radius:99px;color:var(--cielo);margin-left:6px}
+.cento{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#BDEBFF}
+.cento[hidden]{display:none}
+.gemma{width:22px;height:19px;flex:none;color:#2B5C8A}
+.riquadro .gemma{width:76px;height:66px;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 14px rgba(150,220,255,.55))}
 h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
 .lede{margin:5px 0 0;color:var(--tenue);font-size:14.5px;line-height:1.35}
 .cap{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px}
@@ -59,11 +62,11 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .cap span{font-size:14.5px;color:var(--tenue)}
 .cap h2{margin:0;font-family:var(--display);font-size:19px;font-weight:800}
 .griglia{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.liv{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;border:1px solid var(--riga);border-radius:14px;background:rgba(27,37,64,.8);text-align:left;cursor:pointer}
+.liv{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:22px 8px 8px;border:1px solid var(--riga);border-radius:14px;background:rgba(27,37,64,.8);text-align:left;cursor:pointer}
 .liv svg{display:block;width:100%;height:78px}
 .liv .n{font-family:var(--display);font-weight:800;font-size:15px}
 .liv .nm{font-size:12px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.liv .ok{position:absolute;top:8px;right:9px;font-size:12px;font-weight:800;color:var(--corallo-2)}
+.liv .ok{position:absolute;top:5px;right:9px;font-size:12px;font-weight:800;color:var(--corallo-2)}
 .liv.fatto{border-color:rgba(240,101,79,.55)}
 .liv.chiuso{opacity:.38;cursor:default}
 .liv.chiuso .nm::before{content:'🔒 '}
@@ -113,12 +116,14 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .gettoni{display:flex;gap:6px;align-items:center;font-family:var(--display);font-weight:800;font-size:16px;color:var(--oro)}
 .gettoni i{display:block;width:14px;height:14px;border-radius:50%;background:var(--oro);box-shadow:inset 0 0 0 3px #7A5B1F55}
 .gettoni.fatti{color:var(--cielo)}
-.rotbtn{position:absolute;bottom:8px;width:46px;height:46px;border-radius:50%;border:1px solid var(--riga);background:rgba(27,37,64,.78);display:grid;place-items:center;padding:0;cursor:pointer}
+.pips.tante{gap:4px}.pips.tante span{margin-right:2px}.pips.tante i{width:10px;height:10px}
+@media (max-width:360px){.pips.tante span{display:none}}
+.rotbtn{position:absolute;top:8px;z-index:1;width:46px;height:46px;border-radius:50%;border:1px solid var(--riga);background:rgba(27,37,64,.78);display:grid;place-items:center;padding:0;cursor:pointer}
 .rotbtn svg{width:24px;height:24px;stroke:var(--avorio);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.rotbtn.sx{left:12px}.rotbtn.dx{right:12px}
+.rotbtn.sx{left:0}.rotbtn.dx{right:0}
 .rotbtn:active{background:#26335A}
 .rotbtn:disabled{opacity:.3}
-.zona{position:relative;flex:none;height:min(26vh,230px);margin:0 12px;border-top:1px solid var(--riga);touch-action:none;display:flex;align-items:center;justify-content:center}
+.zona{position:relative;flex:none;height:min(26vh,230px);margin:0 12px;padding-top:32px;border-top:1px solid var(--riga);touch-action:none;display:flex;align-items:center;justify-content:center}
 .guida{text-align:center;color:var(--tenue);font-size:13.5px;line-height:1.5;pointer-events:none;transition:opacity .4s;padding:0 18px}
 .guida b{color:var(--testo)}
 .guida.spenta{opacity:.0}
@@ -163,7 +168,7 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
         <div class="marca">
           <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="14" fill="#1B2540" stroke="rgba(234,223,198,.2)"/>
             <circle cx="32" cy="22" r="9" fill="#F0654F"/><path d="M32 40v14M25 48l7 7 7-7" fill="none" stroke="#EADFC6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><h1>Gravità <span class="beta">beta</span></h1><p class="lede">Ruota il mondo: la gravità ti porta dove serve, ma ogni rotazione costa.</p></div>
+          <div><h1>Gravità</h1><p class="lede">Ruota il mondo: la gravità ti porta dove serve, ma ogni rotazione costa.</p><p class="cento" id="cento" hidden></p></div>
         </div>
         <div class="schede" role="tablist">
           <button type="button" role="tab" id="tab2d">Piano<small></small></button>
@@ -185,10 +190,10 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
     <div class="scena" id="scena">
       <div class="mondo" id="mondo"></div>
       <div class="hud"><div class="pips" id="pips"></div><div class="gettoni" id="gettoni"></div></div>
-      <button class="rotbtn sx" id="rotSx" type="button" aria-label="Ruota il mondo in senso antiorario"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4.5h4.5"/></svg></button>
-      <button class="rotbtn dx" id="rotDx" type="button" aria-label="Ruota il mondo in senso orario"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v4.5h-4.5"/></svg></button>
     </div>
     <div class="zona" id="zona">
+      <button class="rotbtn sx" id="rotSx" type="button" aria-label="Ruota il mondo in senso antiorario"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4.5h4.5"/></svg></button>
+      <button class="rotbtn dx" id="rotDx" type="button" aria-label="Ruota il mondo in senso orario"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v4.5h-4.5"/></svg></button>
       <div class="guida" id="guida"><b>Trascina</b> qui per camminare<br>Scorri sulla stanza o ruota con due dita per girare il mondo</div>
       <div class="stick" id="stick"><div class="tacca a"></div><div class="tacca b"></div><div class="manico" id="manico"></div></div>
     </div>
@@ -201,7 +206,8 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
   <!-- RISOLTO -->
   <div class="overlay velo" id="fine" hidden>
     <div class="riquadro">
-      <h3>Risolto</h3>
+      <div id="fineGemma"></div>
+      <h3 id="fineTitolo">Risolto</h3>
       <p id="fineTesto"></p>
       <button class="btn" id="avanti" type="button">Livello successivo</button>
       <button class="btn sec" id="rigioca" type="button">Rigioca</button>
@@ -288,6 +294,8 @@ function disegnaHub() {
     $(id).setAttribute('aria-selected', su);
     $(id).querySelector('small').textContent = l.filter(d => record(d) != null).length + '/' + l.length;
   });
+  const cento = $('cento'), tutto = GRPROG.completo(LIV, LIV3);
+  cento.hidden = !tutto; cento.innerHTML = tutto ? GRPROG.GEMMA + 'Completato al 100%' : '';
   (tre ? CAP3 : CAP).forEach(c => {
     const h = document.createElement('div'); h.className = 'cap';
     h.innerHTML = '<b>' + c.sigla + '</b><h2>' + c.nome + '</h2><span>' + (c.idea || '') + '</span>';
@@ -391,7 +399,7 @@ function mostra(S) {
 
 function aggiornaHud() {
   const { L, S } = G, bud = L.budget;
-  const p = $('pips'); p.textContent = '';
+  const p = $('pips'); p.textContent = ''; p.classList.toggle('tante', bud > 8);
   if (bud != null) {
     const t = document.createElement('span'); t.textContent = 'Rotazioni'; p.appendChild(t);
     for (let i = 0; i < bud; i++) { const d = document.createElement('i'); if (i < S.r) d.className = 'usata'; p.appendChild(d); }
@@ -517,12 +525,24 @@ function ricomincia() {
   ruotaMondo(0, giro); mostra(G.S); aggiornaHud(); salvaUi();
 }
 
+/* dopo: dove porta il tasto principale della finestra «Risolto» (null = nascosto) */
+let dopo = null;
 function fine(nuovo) {
   const n = G.S.r, bud = G.def.rotazioni;
+  const prima = GRPROG.completo(LIV, LIV3);
   const migliore = nuovo ? GRPROG.salva(G.def, n) : false;
   const rec = record(G.def);
-  $('fineTesto').innerHTML = 'In <b>' + n + '</b> ' + (n === 1 ? 'rotazione' : 'rotazioni') + ' su ' + bud + '.' + (migliore && rec === n && n < bud ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
-  $('avanti').hidden = G.i >= LIV.length - 1;
+  const diamante = !prima && GRPROG.completo(LIV, LIV3);          // era l'ultimo che mancava
+  let testo = 'In <b>' + n + '</b> ' + (n === 1 ? 'rotazione' : 'rotazioni') + ' su ' + bud + '.' + (migliore && rec === n && n < bud ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
+  if (diamante) testo += '<br>Hai risolto tutti i ' + (LIV.length + LIV3.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
+  $('fineTesto').innerHTML = testo;
+  $('fineTitolo').textContent = diamante ? 'Diamante!' : 'Risolto';
+  $('fineGemma').innerHTML = diamante ? GRPROG.GEMMA : '';
+  const j = G.i + 1 < LIV.length ? G.i + 1 : GRPROG.prossimo(LIV, G.i), k = j < 0 ? GRPROG.prossimo(LIV3, -1) : -1;
+  dopo = diamante ? { vai: '../../#giochi', testo: 'Vai a vederlo' }
+    : j >= 0 ? { vai: '#' + LIV[j].id, testo: j === G.i + 1 ? 'Livello successivo' : 'Vai al livello ' + (j + 1) }
+    : k >= 0 ? { vai: '../gravita3d/#' + LIV3[k].id, testo: 'Passa al 3D' } : null;
+  $('avanti').hidden = !dopo; if (dopo) $('avanti').textContent = dopo.testo;
   $('fine').hidden = false;
   salvaUi(); aggiornaHud();
 }
@@ -552,7 +572,7 @@ async function cammina() {
   const punto = (e, el) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
   zona.addEventListener('pointerdown', e => {
-    if (!G || $('gioco').hidden || dita) return;
+    if (!G || $('gioco').hidden || dita || e.target.closest('.rotbtn')) return;
     zona.setPointerCapture(e.pointerId);
     const [x, y] = punto(e, zona);
     dita = { id: e.pointerId, ox: x };
@@ -576,7 +596,7 @@ async function cammina() {
      toccare l'altro lato della scena con l'altro pollice: sinistra = antiorario, destra = orario */
   const scorri = new Map();
   scena.addEventListener('pointerdown', e => {
-    if (!G || $('gioco').hidden || e.target.closest('.rotbtn')) return;
+    if (!G || $('gioco').hidden) return;
     if (dita) { const [x] = punto(e, scena); ruota(x < scena.clientWidth / 2 ? -1 : 1); return; }
     scena.setPointerCapture(e.pointerId);
     scorri.set(e.pointerId, { x: e.clientX, y: e.clientY, usato: false });
@@ -598,8 +618,12 @@ async function cammina() {
   const fineScorri = e => { scorri.delete(e.pointerId); if (scorri.size < 2) delete scorri.twist; };
   scena.addEventListener('pointerup', fineScorri); scena.addEventListener('pointercancel', fineScorri);
 
-  $('rotSx').addEventListener('click', () => ruota(-1));
-  $('rotDx').addEventListener('click', () => ruota(1));
+  /* si agisce appena il dito tocca (così funzionano anche col secondo pollice, mentre il primo tiene il joystick);
+     il click senza dito (detail 0) è la tastiera */
+  for (const [id, verso] of [['rotSx', -1], ['rotDx', 1]]) {
+    $(id).addEventListener('pointerdown', e => { if (e.button <= 0) ruota(verso); });
+    $(id).addEventListener('click', e => { if (e.detail === 0) ruota(verso); });
+  }
 })();
 
 /* tastiera: frecce = passi, Q/E (o Maiusc + frecce) = rotazione antioraria/oraria, Z = annulla */
@@ -621,7 +645,7 @@ $('annulla').addEventListener('click', annulla);
 $('esci').addEventListener('click', () => { location.hash = ''; });
 $('elenco').addEventListener('click', () => { location.hash = ''; });
 $('rigioca').addEventListener('click', ricomincia);
-$('avanti').addEventListener('click', () => { location.hash = LIV[G.i + 1].id; });
+$('avanti').addEventListener('click', () => { if (!dopo) return; if (dopo.vai[0] === '#') location.hash = dopo.vai.slice(1); else location.href = dopo.vai; });
 
 /* due tocchi entro 3 secondi, come il Reset di tutta l'app */
 function dueTocchi(btn, testo, fa, serve) {
@@ -635,7 +659,7 @@ function dueTocchi(btn, testo, fa, serve) {
     clearTimeout(t); btn.classList.remove('armato'); btn.textContent = testo; fa();
   });
 }
-dueTocchi($('reset'), 'Reset', () => { try { [GRPROG.K, K_UI, K_UI3].forEach(k => localStorage.removeItem(k)); } catch (e) {} disegnaHub(); });
+dueTocchi($('reset'), 'Reset', () => { try { [GRPROG.K, K_UI, K_UI3, 'gds-gravita-sigillo'].forEach(k => localStorage.removeItem(k)); } catch (e) {} disegnaHub(); });
 dueTocchi($('ricomincia'), 'Ricomincia', ricomincia, () => G && G.az.length >= 6);   // con poche azioni ricomincia subito: c'è Annulla
 
 /* ---------- navigazione: #idLivello apre il livello, niente # l'elenco ---------- */

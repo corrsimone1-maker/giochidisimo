@@ -41,7 +41,7 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
     const passo = async d => { await tocco('touchStart', cx, joyY); await tocco('touchMove', cx + VEC[d][0], joyY + VEC[d][1]); await page.waitForTimeout(60); await tocco('touchEnd'); return attendi(); };
     // dopo i tocchi mandati a mano (CDP) il primo tap di Playwright a volte perde il «click»: se non è successo niente si ripete (un difetto della pagina fallirebbe anche la seconda volta)
     const tapSicuro = async (sel, cambiato) => { await page.tap(sel); const t0 = Date.now(); while (Date.now() - t0 < 500) { if (await cambiato()) return true; await page.waitForTimeout(25); } await page.tap(sel); return false; };
-    const scorri = async d => { const u0 = (await stato()).usate; await tapSicuro('#' + { sx: 'gsx', dx: 'gdx', av: 'gsu', ind: 'ggiu' }[d], async () => (await stato()).usate !== u0); return attendi(); };   // gravità: frecce in basso a destra
+    const scorri = async d => { const a = await stato(); await tapSicuro('#' + { sx: 'gsx', dx: 'gdx', av: 'gsu', ind: 'ggiu' }[d], async () => { const s = await stato(); return s.usate !== a.usate || s.morti !== a.morti; }); return attendi(); };   // gravità: frecce in basso a destra
     const fai = az => (az[0] === 'm' ? passo : scorri)(az.slice(2));
     const uguale = (s, S, rim) => JSON.stringify(s.p) === JSON.stringify(S.p) && JSON.stringify(s.r) === JSON.stringify(S.r) && JSON.stringify(s.u) === JSON.stringify(S.u) && s.rimaste === rim && s.monete === S.c;
 
@@ -62,6 +62,7 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       const rec = await page.evaluate(id => JSON.parse(localStorage.getItem('gds-gravita-storico')).t[id].m, def.id);
       v(tag + def.id + ': il record è salvato', rec === r.minimo, rec);
       v(tag + def.id + ': risolto con tocchi veri, stato uguale al motore dopo ogni azione (' + r.percorso.length + ' azioni, ' + r.minimo + ' rotazioni)', bene && fin && s.vinto && s.usate === r.minimo, sbagliata);
+      v(tag + def.id + ': la finestra propone il passo dopo', await page.evaluate(atteso => !document.getElementById('avanti').hidden && document.getElementById('avanti').textContent === atteso && document.getElementById('fineTitolo').textContent === 'Risolto', i < LIV.length - 1 ? 'Livello successivo' : 'Passa al piano'));
       if (i === 0) await scatto('05-vittoria');
     }
 
@@ -97,15 +98,15 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       } else v(tag + 'passo nel vuoto: nessun caso in d3-01 (saltato)', true);
       if (morteRot) {
         const prima = await stato(); await fai(morteRot); const s = await stato();
-        v(tag + 'rotazione fatale (' + morteRot + '): torna com’era ma la rotazione è spesa', s.morti === prima.morti + 1 && s.rimaste === prima.rimaste - 1 && JSON.stringify(s.p) === JSON.stringify(S0.p) && JSON.stringify(s.u) === '[0,1,0]', JSON.stringify(s));
+        v(tag + 'rotazione fatale (' + morteRot + '): torna com’era e non si spende niente', s.morti === prima.morti + 1 && s.rimaste === prima.rimaste && JSON.stringify(s.p) === JSON.stringify(S0.p) && JSON.stringify(s.u) === '[0,1,0]', JSON.stringify(s));
         await page.click('#ricomincia'); await page.waitForTimeout(100);
-        const t = await stato(); v(tag + 'Ricomincia dopo una perdita: subito (poche azioni), budget restituito', t.rimaste === LIV[A].budget && t.morti === 0 && t.perse === 0);
+        const t = await stato(); v(tag + 'Ricomincia dopo una caduta: subito (poche azioni), budget intero', t.rimaste === LIV[A].budget && t.morti === 0);
       }
       if (bloc) { const prima = await stato(); await fai(bloc); const s = await stato(); v(tag + 'solido davanti (' + bloc + '): non succede niente e non si conta', s.morti === prima.morti && s.usate === prima.usate && JSON.stringify(s.p) === JSON.stringify(prima.p)); }
       // una punta vera: livello 2 ha tre punte; cerchiamo un'azione che ci porti dentro
       await vai(B);
       const L2 = GR3.carica(LIV[B]), T0 = GR3.iniziale(L2), pu = GR3.AZIONI.find(a => { const r = GR3.applica(L2, T0, a); return r && r.morto === 'punta'; });
-      if (pu) { const prima = await stato(); await fai(pu); await page.waitForTimeout(60); await scatto('06-punta'); await attendi(); const s = await stato(); v(tag + 'punta (' + pu + '): torna com’era', s.morti === 1 && JSON.stringify(s.p) === JSON.stringify(T0.p) && s.rimaste === prima.rimaste - (pu[0] === 'g' ? 1 : 0), JSON.stringify(s)); }
+      if (pu) { const prima = await stato(); await fai(pu); await page.waitForTimeout(60); await scatto('06-punta'); await attendi(); const s = await stato(); v(tag + 'punta (' + pu + '): torna com’era', s.morti === 1 && JSON.stringify(s.p) === JSON.stringify(T0.p) && s.rimaste === prima.rimaste, JSON.stringify(s)); }
       else v(tag + 'punta: nessuna azione dal livello 2 iniziale porta su una punta (provata nel motore)', true);
     }
 
@@ -241,8 +242,9 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       // frecce della gravità, a vista di partenza: la freccia scelta ruota il mondo, e il tocco sul cubo non muove il joystick
       await tocco('touchStart', cx, cy); await tocco('touchMove', cx + 50, cy + 10); const joyVisto = await page.$eval('#joy', e => !e.hidden); await tocco('touchEnd');
       v(tag + 'il joystick non compare sopra il cubo (lì si gira la vista)', !joyVisto);
+      await page.click('#centra'); await page.waitForFunction(() => !window.gravita3d.vista().centra, null, { timeout: 4000 });   // quel tocco ha girato la vista: si ricentra, se no «destra» è un'altra direzione
       const rot = GR3.DIREZIONI.find(d => { const q = GR3.applica(L1, S0b, 'g:' + d); return q && !q.morto; });
-      await scorri(rot); v(tag + 'freccia della gravità: ruota il mondo (una rotazione)', (await stato()).usate === 1);
+      await scorri(rot); v(tag + 'freccia della gravità: ruota il mondo (una rotazione)', (await stato()).usate === 1 && (await stato()).morti === 0, JSON.stringify([rot, await stato()]));
       await page.keyboard.press('z'); await page.waitForTimeout(150); await attendi();
     }
 
@@ -256,6 +258,19 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       v('senza WebGL2: messaggio in italiano e nessun errore', (await p2.$eval('#nogl', e => !e.hidden && /WebGL2/.test(e.textContent))) && e2.length === 0, e2.join('|'));
       await c2.close();
     }
+    // diamante dal 3D: manca solo il primo livello 3D, lo si risolve
+    {
+      await page.goto('http://localhost:8765/giochi/gravita/index.html'); await page.waitForSelector('.liv');
+      await page.evaluate(primo => { const t = {}; for (const d of [...GRAVITA_LIVELLI, ...GRAVITA3D_LIVELLI]) if (d.id !== primo) t[d.id] = { m: 99, f: GRPROG.firma(d) }; localStorage.setItem('gds-gravita-storico', JSON.stringify({ v: 1, t })); localStorage.removeItem('gds-gravita3d'); }, LIV[0].id);
+      await page.goto(URL + '#' + LIV[0].id); await page.waitForFunction(() => window.gravita3d);
+      for (const az of SOL.risolvi(LIV[0], false).percorso) { await page.evaluate(a => window.gravita3d.agisci(a), az); await attendi(); }
+      await page.waitForSelector('#fine:not([hidden])', { timeout: 4000 }).catch(() => {});
+      v(tag + 'l’ultimo livello che mancava era in 3D: «Diamante!»', await page.evaluate(() => document.getElementById('fineTitolo').textContent === 'Diamante!' && !!document.querySelector('#fineGemma svg') && /39 livelli/.test(document.getElementById('fineTesto').textContent) && document.getElementById('avanti').textContent === 'Vai a vederlo'));
+      await scatto('08-diamante');
+      await page.click('#avanti'); await page.waitForSelector('li[data-gravita] a.diam', { timeout: 6000 }).catch(() => {});
+      v(tag + '«Vai a vederlo» porta alla home col diamante', await page.evaluate(() => !!document.querySelector('li[data-gravita] a.diam')));
+    }
+
     v(tag + 'errori pagina', err.length === 0, err.join(' | '));
     await ctx.close();
   }

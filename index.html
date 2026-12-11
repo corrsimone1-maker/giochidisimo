@@ -98,7 +98,8 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
 /* Avvisi sulla home.
    MENTAL: bordino leggero (carta Giochi e rettangolo) finché la sfida di oggi non è stata aperta.
    Traccia: bordo oro quando sono risolte tutte le tavole normali; «dark matter» con dettagli dorati
-   (senza descrizione) quando ci sono anche tutte le stelle e il Segreto. Vedi CLAUDE.md. */
+   (senza descrizione) quando ci sono anche tutte le stelle e il Segreto.
+   GRAVITÀ: rettangolo di diamante quando sono risolti tutti i livelli. Vedi CLAUDE.md. */
 .game{position:relative}
 .pcard.nuovo{box-shadow:0 0 0 1.5px rgba(61,220,160,.72),0 1px 0 rgba(255,255,255,.6) inset,0 18px 34px rgba(0,0,0,.42)}
 .game.nuovo{border-color:rgba(61,220,160,.5)}
@@ -122,6 +123,26 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
    Se WebGL manca resta questo fondo fisso, viola e blu. */
 .dm-gl{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:0;
   background:radial-gradient(circle at 22% 30%,#3A1673,transparent 55%),radial-gradient(circle at 80% 70%,#0B2F55,transparent 55%),radial-gradient(circle at 60% 20%,#5B1A78,transparent 45%),#07040F}
+/* GRAVITÀ finito (tutti i livelli, piano e 3D): rettangolo di diamante, a facce chiare con un riflesso che passa
+   e qualche scintilla. Il disegno delle facce è fatto in JavaScript (facce()). */
+.game.diam{border:1.5px solid transparent;background:linear-gradient(#BFE6FA,#BFE6FA) padding-box,
+  linear-gradient(135deg,#FFFFFF 0%,#7FD3F5 28%,#EFFBFF 50%,#A7A2F5 76%,#FFFFFF 100%) border-box;
+  box-shadow:0 0 22px rgba(150,220,255,.34),0 0 0 1px rgba(255,255,255,.12);min-height:104px;overflow:hidden;color:#0B2038}
+.game.diam .facce{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.game.diam .tx,.game.diam .spine,.game.diam .go{position:relative;z-index:2}
+.game.diam .spine{background:#0B2038}
+.game.diam .go,.game.diam .gn{color:#0B2038}
+.game.diam .gn{text-shadow:0 0 8px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.8)}
+.game.diam .comp{display:flex;align-items:center;gap:6px;margin-top:7px;color:#133B63;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 6px rgba(255,255,255,.95)}
+.game.diam .comp svg{width:28px;height:8px;flex:none}
+.game.diam .comp svg.dx{transform:scaleX(-1)}
+.game.diam::after{content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:34%;z-index:1;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.85) 50%,transparent);transform:translateX(-140%) skewX(-18deg);animation:riflesso 4.8s ease-in-out infinite}
+@keyframes riflesso{0%,52%{transform:translateX(-140%) skewX(-18deg)}88%,100%{transform:translateX(400%) skewX(-18deg)}}
+.scintilla{position:absolute;width:13px;height:13px;margin:-6px 0 0 -6px;z-index:2;pointer-events:none;color:#FFFFFF;opacity:0;
+  filter:drop-shadow(0 0 3px rgba(40,110,190,.9));animation:scintilla 3.2s ease-in-out infinite}
+@keyframes scintilla{0%,55%,100%{opacity:0;transform:scale(.2) rotate(0)}72%{opacity:1;transform:scale(1) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.game.diam::after{display:none}.scintilla{animation:none;opacity:.9}}
 /* angoli dorati, come le cornici delle copertine dei libri */
 .ang{position:absolute;width:24px;height:24px;color:#D8AE4E;z-index:2;pointer-events:none}
 .ang.a1{top:3px;left:12px}
@@ -139,7 +160,7 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
     <p class="hint" id="installHint" hidden>Per averla come app: in Safari tocca Condividi e poi «Aggiungi alla schermata Home».</p>
     <div class="sharerow">
       <button class="share wipe" id="wipeBtn" aria-label="Cancella nomi, squadre, impostazioni e partite di tutti i giochi (tieni premuto)"><span class="fill"></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.2 2.8v3.4h3.4"/></svg><span class="lbl">Pulisci tutto</span></button>
-      <span class="ver" aria-hidden="true">v61</span>
+      <span class="ver" aria-hidden="true">v62</span>
       <button class="share" id="shareBtn" aria-label="Condividi il link dell’app"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V2.5M6.5 6 10 2.5 13.5 6"/><path d="M6.5 9H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 15 9h-1.5"/></svg>Condividi</button>
     </div>
   </section>
@@ -244,6 +265,8 @@ function renderHome() {
 const LINK_MENTAL = 'giochi/mental/', LINK_TRACCIA = 'giochi/traccia/';
 const K_MENTAL_VISTO = 'gds-mental-visto';                           // scritta dalla pagina di MENTAL: il giorno (di Roma) in cui si è vista la sfida
 const K_TR_STORICO = 'gds-traccia-storico', K_TR_SIGILLO = 'gds-traccia-sigillo';
+const LINK_GRAVITA = 'giochi/gravita/';
+const K_GR_STORICO = 'gds-gravita-storico', K_GR_SIGILLO = 'gds-gravita-sigillo';
 const leggiJSON = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const oggiRoma = (() => {
   let f = null; try { f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) {}
@@ -269,8 +292,32 @@ let livTraccia = (() => { const s = leggiJSON(K_TR_SIGILLO); return s && (s.l ==
 const ORNAMENTO_ANGOLO = `<svg class="ang a#" viewBox="0 0 30 30" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M1.5 28V9.5C1.5 5 5 1.5 9.5 1.5H28"/><path d="M6 24V11.5C6 8.5 8.5 6 11.5 6H24"/><path d="M11 11c2 0 3.5 1.4 3.5 3.2S13 17 11.5 16.4"/></g><circle cx="2" cy="2" r="1.7" fill="currentColor"/></svg>`;
 const FIORITURA = c => `<svg class="${c}" viewBox="0 0 36 10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M35 5H15"/><path d="M15 5C11 5 10.5 1.4 7.6 1.4S3.2 4 4.9 5.7 8.6 6 8.5 4.3"/><path d="M1 8.6C3.8 8.6 5.4 7.7 7 6.6"/></g><circle cx="35" cy="5" r="1" fill="currentColor"/></svg>`;
 const SUGGERIMENTO_DM = 'Tutti i livelli fatti! Prova a completare tutte le stelle e i livelli segreti per ottenere la dark matter.';
+/* GRAVITÀ: diamante quando tutti i livelli (piano e 3D) hanno un record. Anche qui si mostra subito l'ultimo risultato
+   salvato e poi si ricontrolla coi livelli di adesso. */
+let grDiamante = (() => { const s = leggiJSON(K_GR_SIGILLO); return !!(s && s.d === 1); })();
+/* Le facce del diamante: una griglia di punti un po' spostati, due triangoli per maglia. Sempre uguale (niente caso vero). */
+function facce() {
+  const W = 360, H = 104, nx = 9, ny = 3, col = ['#F2FCFF', '#D8F3FF', '#B6E6FB', '#93D6F2', '#CFCBFF', '#E9E3FF', '#FFFFFF', '#A9DFF8', '#BDEFF0'];
+  let seme = 7; const r = () => (seme = (seme * 48271) % 2147483647) / 2147483647;
+  const P = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++)
+    P.push([(i && i < nx ? i + (r() - .5) * .8 : i) * W / nx, (j && j < ny ? j + (r() - .5) * .8 : j) * H / ny]);
+  let s = `<svg class="facce" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  const tri = (a, b, c) => { const f = col[Math.floor(r() * col.length)]; s += `<path d="M${[a, b, c].map(k => P[k].map(v => v.toFixed(1)).join(' ')).join('L')}Z" fill="${f}" stroke="rgba(255,255,255,.75)" stroke-width=".7"/>`; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 2, d = a + nx + 1;
+    if (r() < .5) { tri(a, b, c); tri(a, c, d); } else { tri(a, b, d); tri(b, c, d); }
+  }
+  return s + '</svg>';
+}
+const STELLINA = (x, y, t) => `<svg class="scintilla" style="left:${x}%;top:${y}%;animation-delay:${t}s" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0 7.2 4.8 12 6 7.2 7.2 6 12 4.8 7.2 0 6 4.8 4.8Z" fill="currentColor"/></svg>`;
 function htmlGioco(g) {
   const stile = `--c:${esc(g.colore || '')}${g.filo ? ';--f:' + esc(g.filo) : ''}`;
+  if (g.link === LINK_GRAVITA && grDiamante) {
+    return `<a class="game diam" href="${esc(g.link)}" style="${stile}" aria-label="${esc(g.nome)}: completato al cento per cento">
+      ${facce()}${STELLINA(9, 22, 0)}${STELLINA(63, 20, 1.1)}${STELLINA(86, 74, 2.1)}${STELLINA(41, 82, .6)}${STELLINA(77, 38, 2.7)}
+      <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="comp">${FIORITURA('sx')}<span>Completato al 100%</span>${FIORITURA('dx')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
+  }
   if (g.link === LINK_TRACCIA && livTraccia === 2) {
     return `<a class="game dm" href="${esc(g.link)}" style="${stile}" aria-label="${esc(g.nome)}: completato al cento per cento">
       <canvas class="dm-gl" aria-hidden="true"></canvas>${[1, 2, 3, 4].map(k => ORNAMENTO_ANGOLO.replace('a#', 'a' + k)).join('')}
@@ -322,16 +369,40 @@ function aggiornaTraccia() {
   p.finally(() => { if (trInCorso === p) trInCorso = null; });
   return p;
 }
+let grInCorso = null;
+function aggiornaGravita() {
+  if (grInCorso) return grInCorso;
+  const p = grInCorso = (async () => {
+    let d = false;
+    try {
+      if (localStorage.getItem(K_GR_STORICO)) {
+        if (!self.GRPROG) await caricaScript(LINK_GRAVITA + 'progressi.js');
+        if (!self.GRAVITA_LIVELLI) await caricaScript(LINK_GRAVITA + 'livelli.js');
+        if (!self.GRAVITA3D_LIVELLI) await caricaScript('giochi/gravita3d/livelli3d.js');
+        d = self.GRPROG.completo(self.GRAVITA_LIVELLI, self.GRAVITA3D_LIVELLI);
+      }
+      if (d) localStorage.setItem(K_GR_SIGILLO, '{"d":1}'); else localStorage.removeItem(K_GR_SIGILLO);
+    } catch (e) { return; }   // senza rete e senza copia: resta quello che si vede
+    if (d !== grDiamante) {
+      grDiamante = d;
+      const g = G.giochi.find(x => x.link === LINK_GRAVITA), li = document.querySelector('li[data-gravita]');
+      if (g && li) li.innerHTML = htmlGioco(g);
+    }
+  })();
+  p.finally(() => { if (grInCorso === p) grInCorso = null; });
+  return p;
+}
 function renderCat(id) {
   const c = G.categorie.find(x => x.id === id);
   if (!c) return false;
   const list = G.giochi.filter(g => g.categoria === id);
   $('catName').textContent = c.nome; $('catDesc').textContent = c.descrizione || '';
-  $('games').innerHTML = list.length ? list.map(g => `<li${g.link === LINK_TRACCIA ? ' data-traccia' : ''}>${htmlGioco(g)}</li>`).join('')
+  $('games').innerHTML = list.length ? list.map(g => `<li${g.link === LINK_TRACCIA ? ' data-traccia' : g.link === LINK_GRAVITA ? ' data-gravita' : ''}>${htmlGioco(g)}</li>`).join('')
     : '<li class="empty">Ancora nessun gioco qui.</li>';
   document.title = `${c.nome}, Giochi di Simo`;
   aggiornaAvvisi(); dmAvvia();
   if (list.some(g => g.link === LINK_TRACCIA)) aggiornaTraccia();
+  if (list.some(g => g.link === LINK_GRAVITA)) aggiornaGravita();
   return true;
 }
 function route() {
@@ -392,6 +463,7 @@ $('shareBtn').onclick = async () => {
 function rinfresca() {
   aggiornaAvvisi();
   if (!$('cat').hidden && document.querySelector('li[data-traccia]')) aggiornaTraccia();
+  if (!$('cat').hidden && document.querySelector('li[data-gravita]')) aggiornaGravita();
 }
 window.addEventListener('pageshow', e => { if (e.persisted) rinfresca(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rinfresca(); });

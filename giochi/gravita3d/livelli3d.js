@@ -11,7 +11,7 @@ self.GRAVITA3D_CAPITOLI = [
   { id: 'fondo', sigla: 'III', nome: 'Il fondo', idea: 'Per chi ha finito il resto.' },
 ];
 self.GRAVITA3D_LIVELLI = [
-  { id: 'd3-03', capitolo: 'cubo', nome: 'Primo passo', nota: 'Trascina sul cubo per guardarlo; in basso cammini. Le frecce ruotano il mondo: la gravità va da quella parte.', budget: 3,
+  { id: 'd3-03', capitolo: 'cubo', nome: 'Primo passo', nota: 'Raggiungi la cornice dorata: trascina in basso per camminare, usa le frecce per cambiare la gravità.', budget: 3,
     strati: [['...', '##.', '...'],
              ['...', '.E.', '.##'],
              ['##.', '.#.', '.@#']] },
@@ -29,7 +29,7 @@ self.GRAVITA3D_LIVELLI = [
              ['....', '....', '...#', '##.#'],
              ['##..', '###.', '..##', '#..#'],
              ['@.#.', '#.#.', '....', '.##.']] },
-  { id: 'd3-06', capitolo: 'cubo', nome: 'Le punte', nota: 'Le punte uccidono. Una rotazione sbagliata costa comunque.', budget: 3,
+  { id: 'd3-06', capitolo: 'cubo', nome: 'Le punte', nota: 'Le punte uccidono, anche cadendoci attraverso.', budget: 3,
     strati: [['.###', '....', '.###', '....'],
              ['.E^.', '..#.', '...#', '.##.'],
              ['o...', '####', '..##', '....'],

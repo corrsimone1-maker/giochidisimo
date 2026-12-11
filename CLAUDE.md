@@ -245,7 +245,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-mental-partite` (tavole a metà di MENTAL, per data, e allenamenti `data|prova`), `gds-mental-storico` (l'esito ufficiale di ogni giorno giocato, con le consegne sbagliate: è «Le mie sfide»);
   - `gds-mental-visto` (il giorno di Roma in cui è stata aperta la sfida di MENTAL, la scrive la pagina di MENTAL e la legge la home per il bordino; sta solo lì, non in `dati`);
   - `gds-traccia` (dove eri rimasto: `area`, `idx` per area), `gds-traccia-storico` (`{ v: 1, t: { idTavola: ['RRUL…'] }, logo }`: le soluzioni trovate come direzioni, cioè i progressi e le stelle);
-  - `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di azioni e firma della mappa);
+  - `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di rotazioni e firma della mappa), `gds-gravita-sigillo` (`{ d: 1 }`: la home l'ha visto completo, si può cancellare senza danni);
   - `gds-traccia-sigillo` (`{ h, l }`: ultimo livello di «completato» calcolato dalla home, `l` = 0/1/2, e l'impronta `h` di storico e tavole con cui è stato calcolato; serve a non far lampeggiare il rettangolo, si può cancellare senza danni);
   - `giochidisimo:7wonders` e `giochidisimo:7wonders:storico`;
   - poker, con il vecchio prefisso `fiches:` (vedi la sezione Poker);
@@ -256,7 +256,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   scrivi «antiorario» e, quando le regole originali dicono «a sinistra», adatta a «a destra».
 - **Disegni:** solo disegni originali. Niente riproduzioni di disegni protetti: per esempio le facce vere delle monete in euro non si copiano, e infatti le monete di Conta Monete sono inventate.
 
-### Avvisi sulla home (MENTAL e Traccia) → `index.html`
+### Avvisi sulla home (MENTAL, Traccia e GRAVITÀ) → `index.html`
 
 Chiesti da Simo il 2/12/2026, per vedere a colpo d'occhio cosa c'è da fare. Tutto si ricalcola ogni volta che si apre la home
 (e quando si torna sulla pagina), niente è scritto «a mano».
@@ -285,6 +285,11 @@ Chiesti da Simo il 2/12/2026, per vedere a colpo d'occhio cosa c'è da fare. Tut
   - **Come funziona:** la home legge `gds-traccia-storico`; se c'è carica (a richiesta) `tavole.js` e `progressi.js`, e `motore.js`
     solo se la stima veloce dice che potrebbe essere completo. Il risultato va in `gds-traccia-sigillo` con un'impronta di storico +
     tavole: finché l'impronta è la stessa non si ricalcola, e il primo disegno usa l'ultimo livello salvato (niente lampo).
+- **GRAVITÀ completato → diamante** (`.game.diam`): tutti i livelli di `giochi/gravita/livelli.js` e `giochi/gravita3d/livelli3d.js`
+  hanno un record valido (`GRPROG.completo`). Rettangolo a facce di diamante chiare (SVG fatto da `facce()`, sempre uguale), bordo
+  iridato, un riflesso che passa, qualche scintilla (ferme con «movimento ridotto»), nome blu notte e «Completato al 100%» al posto
+  della descrizione. La home carica `progressi.js` e i due file dei livelli solo se c'è `gds-gravita-storico`; **se si aggiungono
+  livelli il diamante sparisce da solo** finché non si risolvono. Si prova nelle due `prove/gravita*.pagina.test.js`.
 - **Prove:** `node prove/traccia.progressi.test.js` (livelli 0/1/2 con le soluzioni di tutte le 83 tavole, soluzioni doppie o
   sbagliate, livelli aggiunti, tavola modificata); nel browser serve l'orologio spostato in un giorno dentro `MENTAL_INDICE`
   (`page.clock.setFixedTime`) e `localStorage` di Traccia pieno, poi si guardano le classi `nuovo`, `oro`, `dm` e gli screenshot.
@@ -301,7 +306,7 @@ nomi, squadre, impostazioni e partite di un gioco che non usa vanno via.
 - **Restano sempre:**
   - gli storici (`giochidisimo:7wonders:storico`, `gds-dossier-storico`, che serve a bilanciare gli indizi, `gds-camelup-storico`,
     `gds-codenames-storico`, `gds-societa-storico`, `gds-alibi-storico`, `gds-mental-storico`, `gds-traccia-storico`, cioè i progressi di Traccia, `gds-gravita-storico`, i record di GRAVITÀ,
-    `gds-mental-visto` e `gds-traccia-sigillo`, due segni che la home ricalcola da sola);
+    `gds-mental-visto`, `gds-traccia-sigillo` e `gds-gravita-sigillo`, segni che la home ricalcola da sola);
   - `fiches:device`;
   - tutto ciò che non è elencato. Sullo stesso indirizzo `corrsimone1-maker.github.io` ci sono anche altri siti di
     Simo, quindi **mai** `localStorage.clear()`.
@@ -560,16 +565,17 @@ mine; font Bricolage Grotesque e Figtree.
   del browser spostato: lancio, ricaricamento, ogni tipo di sfida finito dall'interfaccia, consegne sbagliate, mina,
   resa, calendario, mezzanotte a partita aperta).
 
-### GRAVITÀ (beta) → `giochi/gravita/`
+### GRAVITÀ → `giochi/gravita/`
 
 Gioco da soli (dossier di Simo), rifatto il 7/12/2026 perché la versione a gradino era «troppo facile: puoi andare ovunque». Ora la
 stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocchi mobili; monete, punte e muri sono fissi nella stanza.
-**In beta, ma nella home**: in `giochi.js` la descrizione comincia con «BETA ·» e nella pagina c'è l'etichetta «beta» accanto al
-titolo; si tolgono solo quando Simo dice che è finito.
+**Uscito dalla beta l'11/12/2026** (v62, chiesto da Simo). Chi risolve **tutti** i livelli, piani e 3D, ha il **diamante** (vedi
+«Avvisi sulla home»). La **dark matter** non c'è ancora: servono prima le stelle, «ci penseremo dopo» (Simo): non aggiungerla da soli.
 - **Regole:** si cammina di una cella a destra/sinistra **dello schermo** (gratis, senza limite); si **ruota il mondo** di 90° in senso
   orario o antiorario (costa: ogni livello ha un budget `rotazioni`, oltre il quale la rotazione è rifiutata). Dopo ogni azione tutto
   ciò che è mobile cade nella gravità. Fuori dalla griglia c'è il **vuoto**: cadendoci (o toccando una punta) si muore e lo stato
-  torna com'era e nel 2D la rotazione non si spende (nel 3D invece la rotazione fatale resta spesa). I blocchi `B` cadono come
+  torna com'era e non si spende niente, nel piano come nel 3D (prima di v62 nel 3D la rotazione fatale restava spesa: con budget pari
+  al minimo obbligava a ricominciare senza dirlo). I blocchi `B` cadono come
   il personaggio ma non si spingono; fuori mappa sono persi. Si vince **fermi** sull'uscita con tutte le monete.
 - **`motore.js`** (`self.GR`): `carica`, `valida`, `assesta`, `applica(L, S, az)` (`m:+`, `m:-`, `r:+`, `r:-`; `null` se non valida),
   `vinto`, `chiave`. Mappa: `# X @ E B o S .`; la stanza può essere aperta (fuori = vuoto). Il formato è spiegato in cima al file.
@@ -582,15 +588,18 @@ titolo; si tolgono solo quando Simo dice che è finito.
   (`DURO=1 node strumenti/gravita-genera.js <rotazioni> <w> <h> <secondi> <seme> <monete> <punte> <blocchi>`, una riga JSON per
   stanza trovata; si prendono quelle con `inutili: 0` e `modi` 1).
 - **Elenco:** due schede, «Piano» e «3D» (`#3d`), con record e miniature. Ogni capitolo è aperto dall'inizio, dentro si va in ordine
-  (`progressi.js`, `self.GRPROG`: firma, record, `aperto`; lo usano 2D e 3D).
+  (`progressi.js`, `self.GRPROG`: firma, record, `aperto`, `prossimo`, `completo`, il disegno `GEMMA`; lo usano 2D, 3D e home).
+- **Fine di un livello:** il tasto principale porta al livello dopo; dall'ultimo di una parte a quello che manca, o all'altra parte
+  («Passa al 3D» / «Passa al piano»). Il livello che completa tutto mostra «Diamante!» e porta alla home; l'elenco allora ha
+  «Completato al 100%» sotto il titolo.
 - **Pagina** (`index.html`): elenco per capitoli con le miniature; la stanza è un SVG che **ruota davvero** (animazione 380 ms).
   Comandi: joystick **fluido** nella zona in basso (compare dove si tocca), rotazione con scorrimento orizzontale sulla stanza
   (a destra = oraria), due dita che ruotano, secondo pollice che tocca la metà destra/sinistra mentre il primo tiene il joystick,
-  tasti tondi ↺/↻, tastiera (frecce o A/D = passi, Q/E = rotazioni, Z = annulla). **Annulla** toglie una rotazione oppure tutta la
+  tasti tondi ↺/↻ negli angoli della zona del joystick (non sulla stanza: sui telefoni piccoli la coprivano), tastiera (frecce o A/D = passi, Q/E = rotazioni, Z = annulla). **Annulla** toglie una rotazione oppure tutta la
   camminata di fila. **Ricomincia** chiede due tocchi solo con almeno 6 azioni. Record = meno rotazioni, valido finché la mappa
   (con gravità e budget) non cambia (`firma`).
-- **Dati:** `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`, nel 3D anche `perse`) e `gds-gravita-storico` (record 2D e
-  3D, resta sempre). In `giochi.js` il campo `anche: ['giochi/gravita3d/']` dice a `pulizia.js` che quella pagina è lo stesso gioco.
+- **Dati:** `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (record 2D e 3D, resta sempre) e
+  `gds-gravita-sigillo` (`{ d: 1 }`: la home l'ha già visto completo, per non far lampeggiare il rettangolo). In `giochi.js` il campo `anche: ['giochi/gravita3d/']` dice a `pulizia.js` che quella pagina è lo stesso gioco.
 - **3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ): mondo di voxel con sei
   direzioni di gravità, budget e **vuoto** fuori dal cubo. 13 livelli in tre capitoli (`GRAVITA3D_CAPITOLI`), da 3³ con 2 rotazioni a
   5³ con 8; l'indirizzo è `#idLivello`, l'elenco sta in `../gravita/#3d`. Comandi: **telecamera sempre libera** trascinando sopra il
@@ -598,11 +607,10 @@ titolo; si tolgono solo quando Simo dice che è finito.
   sembrava strana; due dita (o rotella) per lo zoom; **joystick** flottante nel terzo basso (mentre si tiene, dischetti azzurri sul
   pavimento mostrano dove si può andare) e quattro frecce per la gravità. Joystick e frecce sono relativi alla vista (`risolvi(x, y)`
   guarda solo l'imbardata: «su» è allontanarsi, o avvicinarsi se si guarda da sotto). In basso a sinistra Annulla, «Trasparente» e
-  «Centra la vista». Livelli nuovi: `node strumenti/gravita3d.js --duro N rotazioni seme monete punte secondi` (stesse regole del 2D:
+  «Centra la vista». Il cubo si centra nello spazio tra i contatori e i tasti (conta sui telefoni piccoli). Livelli nuovi: `node strumenti/gravita3d.js --duro N rotazioni seme monete punte secondi` (stesse regole del 2D:
   `inutili: 0`, `modi` 1; fatica da 3 a 34 bit nell'elenco).
   Nel 2D e nel 3D il riferimento delle prove ruota **davvero** il mondo, così il motore non si controlla con se stesso.
-- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D. Da chiarire con Simo: nel
-  3D la rotazione fatale resta spesa, nel piano no.
+- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D; stelle (e poi la dark matter).
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
   tutti i livelli); nel browser `prove/gravita.pagina.test.js` e `prove/gravita3d.pagina.test.js` (servono `python3 -m http.server 8765`;
   risolvono tutti i livelli con tocchi veri; `SCATTI=cartella` salva gli screenshot).

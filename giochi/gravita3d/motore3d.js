@@ -1,5 +1,5 @@
 /* =====================================================================
-   GRAVITÀ 3D (demo): motore, senza pagina. Lo usano la pagina, le prove e il solver
+   GRAVITÀ 3D: motore, senza pagina. Lo usano la pagina, le prove e il solver
    (strumenti/gravita3d.js): self.GR3, oppure require da node.
 
    Un mondo a voxel N×N×N (N da 3 a 6) dentro il VUOTO: chi esce dal mondo muore.
@@ -29,8 +29,7 @@
    • Dopo ogni azione si cade, cella per cella, nella direzione della gravità, finché la cella dopo è solida.
      Si raccolgono le monete che si attraversano; cadere su una punta o fuori dal mondo uccide.
    • VITTORIA: fermo (assestato) sull'uscita con TUTTE le monete.
-   • Chi muore torna allo stato di prima: se l'azione era una rotazione, la rotazione è spesa lo stesso
-     (budget), se era un passo no.
+   • Chi muore torna allo stato di prima e non spende niente (nemmeno la rotazione), come nel piano.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -151,25 +150,25 @@
   /* ---------- una partita con il suo budget (la usano pagina e prove) ---------- */
   function sessione(def) {
     const L = carica(def), S0 = iniziale(L);
-    return { L, S0, S: S0, storia: [], perse: 0, morti: 0, budget: L.budget };
+    return { L, S0, S: S0, storia: [], morti: 0, budget: L.budget };
   }
-  const usate = s => s.storia.filter(h => h.az[0] === 'g').length + s.perse;
+  const usate = s => s.storia.filter(h => h.az[0] === 'g').length;
   const rimaste = s => s.budget - usate(s);
   /* Esiti: 'finito' (già vinto), 'nessuna-rotazione' (budget a zero), 'bloccato' (solido davanti),
-     'morte' (torna lo stato di prima; una rotazione fatale è spesa), 'ok'. */
+     'morte' (torna lo stato di prima e non si spende niente, come nel piano), 'ok'. */
   function fai(s, az) {
     if (vinto(s.L, s.S)) return { esito: 'finito' };
     const rot = az[0] === 'g';
     if (rot && rimaste(s) <= 0) return { esito: 'nessuna-rotazione' };
     const r = applica(s.L, s.S, az);
     if (!r) return { esito: 'bloccato' };
-    if (r.morto) { s.morti++; if (rot) s.perse++; return { esito: 'morte', r }; }
+    if (r.morto) { s.morti++; return { esito: 'morte', r }; }
     s.storia.push({ S: s.S, az });
     s.S = r.S;
     return { esito: 'ok', r, vinto: vinto(s.L, s.S) };
   }
   function annulla(s) { if (!s.storia.length) return false; s.S = s.storia.pop().S; return true; }
-  function ricomincia(s) { s.S = s.S0; s.storia = []; s.perse = 0; s.morti = 0; }
+  function ricomincia(s) { s.S = s.S0; s.storia = []; s.morti = 0; }
 
   const GR3 = { DIREZIONI, AZIONI, carica, valida, iniziale, applica, vinto, chiave, ruota, vettore, avanti, neg, cross, sessione, fai, annulla, ricomincia, usate, rimaste, idx, fuori };
   if (typeof module !== 'undefined' && module.exports) module.exports = GR3;

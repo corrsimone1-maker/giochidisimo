@@ -1,4 +1,4 @@
-/* GRAVITÀ: progressi in comune tra la parte 2D e quella 3D (self.GRPROG).
+/* GRAVITÀ: progressi in comune tra la parte 2D e quella 3D (self.GRPROG). Lo usa anche la home, per il diamante.
    gds-gravita-storico  { v: 1, t: { idLivello: { m, f } } }   m = meno rotazioni con cui è stato risolto, f = firma
    del livello (mappa o strati, e budget): se un livello cambia, il record vecchio non vale più. Resta sempre.
    Gli id del 2D (mondo-.., materia-.., limite-..) e del 3D (d3-..) non si ripetono. */
@@ -20,5 +20,16 @@
   /* Ogni capitolo è aperto dall'inizio; dentro il capitolo un livello si apre risolvendo quello prima.
      Un livello già risolto resta aperto anche se nel frattempo ne sono comparsi di nuovi davanti. */
   const aperto = (lista, i) => i === 0 || lista[i - 1].capitolo !== lista[i].capitolo || record(lista[i - 1]) != null || record(lista[i]) != null;
-  root.GRPROG = { K, firma, storico, record, salva, aperto };
+  /* Il primo livello ancora da risolvere (e aperto) dopo il numero i, ricominciando dall'inizio; -1 se non ce ne sono.
+     Con i = −1 parte dal primo. */
+  function prossimo(lista, i) {
+    for (let k = 1; k <= lista.length; k++) { const j = (i + k) % lista.length; if (record(lista[j]) == null && aperto(lista, j)) return j; }
+    return -1;
+  }
+  /* Il gioco è finito (diamante) quando ogni livello di tutte le liste ha il suo record. Si ricalcola sempre dai livelli
+     di adesso: se ne arrivano di nuovi (o uno cambia) il diamante sparisce finché non si risolvono. */
+  const completo = (...liste) => liste.every(l => !!l && l.length > 0 && l.every(def => record(def) != null));
+  /* Il diamante, disegnato a facce (colore = currentColor sul contorno). */
+  const GEMMA = '<svg class="gemma" viewBox="0 0 32 28" aria-hidden="true"><path d="M7 2h18l6 8-15 17L1 10z" fill="#BDEBFF"/><path d="M7 2 1 10h9z" fill="#E9F9FF"/><path d="M7 2l3 8 6-8z" fill="#FFFFFF"/><path d="M16 2l6 8 3-8z" fill="#C9C6FF"/><path d="M25 2l6 8h-9z" fill="#8FD6F4"/><path d="M10 10l6-8 6 8z" fill="#A9E4FA"/><path d="M1 10h9l6 17z" fill="#7FCBEB"/><path d="M10 10h12L16 27z" fill="#D9F5FF"/><path d="M22 10h9L16 27z" fill="#9C9AF0"/><path d="M7 2h18l6 8-15 17L1 10zM1 10h30M7 2l3 8 6 17 6-17 3-8M10 10l6-8 6 8" fill="none" stroke="currentColor" stroke-width=".7" stroke-linejoin="round"/></svg>';
+  root.GRPROG = { K, firma, storico, record, salva, aperto, prossimo, completo, GEMMA };
 })(typeof self !== 'undefined' ? self : this);

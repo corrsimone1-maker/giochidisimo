@@ -54,8 +54,10 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       await page.waitForSelector('#fine:not([hidden])', { timeout: 6000 }).catch(() => {});
       const fin = await page.$eval('#fine', e => !e.hidden);
       const rec = await page.evaluate(id => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); return s && s.t[id] && s.t[id].m; }, def.id);
+      v(tag + def.id + ': la finestra dice con quante rotazioni', new RegExp('In ' + r.minimo + ' rotazion').test(await page.$eval('#fineTesto', e => e.textContent)));
       v(tag + def.id + ' «' + def.nome + '» risolto in ' + r.minimo + ' rotazioni (budget ' + def.rotazioni + ')', fin && rec === r.minimo, 'record ' + rec);
       if (def.id === 'mondo-01') await foto('03-risolto');
+      if (i === LIV.length - 1) v(tag + 'finito il piano ma non il 3D: il tasto porta al 3D, niente diamante', (await page.$eval('#avanti', e => !e.hidden && e.textContent === 'Passa al 3D')) && (await page.$eval('#fineTitolo', e => e.textContent === 'Risolto')) && (await page.$eval('#cento', e => e.hidden)));
       if (def.id === 'materia-04') await foto('04-blocchi-risolto');
     }
     await page.evaluate(() => { location.hash = ''; }); await page.waitForTimeout(300);
@@ -155,6 +157,29 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       await apri('materia-05'); await foto('09-blocchi');
       await apri('mondo-13'); await foto('10-livello-lungo');
     }
+    /* ---- diamante: manca un solo livello, lo si risolve, e la home diventa di diamante ---- */
+    await page.evaluate(() => {
+      const t = {}; for (const d of [...GRAVITA_LIVELLI, ...GRAVITA3D_LIVELLI]) if (d.id !== 'mondo-01') t[d.id] = { m: 99, f: GRPROG.firma(d) };
+      localStorage.setItem('gds-gravita-storico', JSON.stringify({ v: 1, t })); localStorage.removeItem('gds-gravita'); location.hash = '';
+    });
+    await page.waitForTimeout(150);
+    const home = () => page.evaluate(() => document.querySelector('li[data-gravita] a').className);
+    await page.goto('http://localhost:8765/#giochi'); await page.waitForSelector('li[data-gravita]'); await page.waitForTimeout(500);
+    v(tag + 'home: con un livello mancante il rettangolo è normale', (await home()) === 'game', await home());
+    await page.goto(URL + '#mondo-01'); await page.waitForSelector('#gioco:not([hidden]) svg'); await page.waitForTimeout(ridotto ? 60 : 350);
+    for (const a of risolvi(LIV[0]).percorso) { await libera(); await page.keyboard.press({ 'm:+': 'ArrowRight', 'm:-': 'ArrowLeft', 'r:+': 'e', 'r:-': 'q' }[a]); }
+    await page.waitForSelector('#fine:not([hidden])', { timeout: 6000 }).catch(() => {});
+    v(tag + 'l’ultimo livello che mancava: «Diamante!» con la gemma', (await page.$eval('#fineTitolo', e => e.textContent === 'Diamante!')) && (await page.$$('#fineGemma svg')).length === 1 && /39 livelli/.test(await page.$eval('#fineTesto', e => e.textContent)));
+    await foto('11-diamante');
+    await page.tap('#avanti'); await page.waitForSelector('li[data-gravita] a.diam', { timeout: 6000 }).catch(() => {});
+    v(tag + '«Vai a vederlo» porta alla home, col rettangolo di diamante', (await home()) === 'game diam' && (await page.$$('li[data-gravita] a .scintilla')).length > 0, await home());
+    if (SCATTI && !ridotto) { await page.$eval('li[data-gravita]', e => e.scrollIntoView({ block: 'center' })); await foto('12-home-diamante'); }
+    await page.goto(URL); await page.waitForSelector('.liv');
+    v(tag + 'nell’elenco di Gravità c’è «Completato al 100%»', await page.$eval('#cento', e => !e.hidden && /100%/.test(e.textContent)));
+    await page.tap('#reset'); await page.tap('#reset'); await page.waitForTimeout(200);
+    await page.goto('http://localhost:8765/#giochi'); await page.waitForSelector('li[data-gravita]'); await page.waitForTimeout(500);
+    v(tag + 'dopo Reset il diamante non c’è più', (await home()) === 'game', await home());
+
     v(tag + 'nessun errore in pagina', err.length === 0, err.join(' | '));
     await ctx.close();
   }

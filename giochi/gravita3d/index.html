@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* GRAVITÀ 3D (demo). Stessa notte di GRAVITÀ: blu notte, avorio per i solidi, corallo per il personaggio, oro per monete e uscita,
+/* GRAVITÀ 3D. Stessa notte di GRAVITÀ: blu notte, avorio per i solidi, corallo per il personaggio, oro per monete e uscita,
    azzurro cielo come accento. Il rosso caldo (#E8335A) è solo per le punte e per il vuoto. */
 :root{
   --notte:#141C2F; --notte-2:#1B2540; --avorio:#EADFC6; --corallo:#F0654F; --corallo-2:#FF8A78;
@@ -50,8 +50,6 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .pall,.mon{display:flex;gap:6px}
 .pall i{width:13px;height:13px;border-radius:50%;border:2px solid var(--azzurro);background:var(--azzurro);transition:background .2s,border-color .2s,opacity .2s}
 .pall i.usata{background:transparent;border-color:rgba(151,163,186,.45)}
-.pall i.persa{background:transparent;border-color:var(--rosso);position:relative}
-.pall i.persa::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:var(--rosso);transform:rotate(-45deg)}
 .pall.scuoti{animation:scuoti .32s}
 @keyframes scuoti{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
 .mon i{width:15px;height:15px;border-radius:50%;border:2px solid var(--oro);background:transparent;transition:background .2s}
@@ -80,6 +78,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,14,26,.72);padding:24px;z-index:10}
 .overlay[hidden]{display:none}
 .riquadro{width:100%;max-width:340px;border:1px solid var(--riga);border-radius:22px;background:var(--notte-2);padding:22px 20px 18px;text-align:center}
+.gemma{width:76px;height:66px;display:block;margin:0 auto 8px;color:#2B5C8A;filter:drop-shadow(0 0 14px rgba(150,220,255,.55))}
 .riquadro h3{margin:0 0 4px;font-family:var(--display);font-size:26px;font-weight:800}
 .riquadro p{margin:0 0 16px;color:var(--tenue);font-size:15px;line-height:1.4}
 .riquadro p b{color:var(--testo)}
@@ -120,7 +119,8 @@ a.btn{text-decoration:none;text-align:center}
   </div>
   <div class="overlay velo" id="fine" hidden>
     <div class="riquadro">
-      <h3>Risolto</h3>
+      <div id="fineGemma"></div>
+      <h3 id="fineTitolo">Risolto</h3>
       <p id="fineTesto"></p>
       <button class="btn" id="avanti" type="button">Livello successivo</button>
       <button class="btn sec" id="rigioca" type="button">Rigioca</button>
@@ -130,11 +130,12 @@ a.btn{text-decoration:none;text-align:center}
 </div>
 
 <script src="../gravita/progressi.js"></script>
+<script src="../gravita/livelli.js"></script>
 <script src="motore3d.js"></script>
 <script src="livelli3d.js"></script>
 <script>
 'use strict';
-/* GRAVITÀ 3D. Dati: gds-gravita3d { liv, az, perse } (la partita aperta) e i record in gds-gravita-storico
+/* GRAVITÀ 3D. Dati: gds-gravita3d { liv, az } (la partita aperta) e i record in gds-gravita-storico
    (../gravita/progressi.js). L'indirizzo è #idLivello; l'elenco sta in ../gravita/#3d. Le regole stanno in motore3d.js (spiegate in cima); qui c'è solo la vista.
    Vista: la gravità tira sempre verso il basso dello schermo. Lo stato del motore dice quali versori del mondo sono «destra» (r),
    «su» (u) e «verso chi guarda» (f): la matrice B ha per righe r, u, f e porta un punto del mondo nelle coordinate dello schermo.
@@ -167,6 +168,7 @@ if (!gl) { $('nogl').hidden = false; $('annulla').hidden = true; document.queryS
 else gioco();
 
 function gioco() {
+  let dopo = null;                       // dove porta il tasto principale della finestra «Risolto»
   const FOV = 38 * Math.PI / 180, PITCH = 0.55, YAW = 0.38, PMIN = -0.9, PMAX = 1.45;
   const COL = { avorio: [0.918, 0.875, 0.776], corallo: [0.941, 0.396, 0.31], oro: [0.847, 0.659, 0.29], oroChiaro: [1.0, 0.82, 0.38], rosso: [0.91, 0.2, 0.353], azzurro: [0.31, 0.765, 0.969], fondo: [0.047, 0.067, 0.125], nero: [0, 0, 0] };
 
@@ -355,7 +357,7 @@ void main(){
     return { dur: T, ev, upd(u) { const d = k * u * u; V.pos = [da[0] + g[0] * d, da[1] + g[1] * d, da[2] + g[2] * d]; V.pAlpha = vuotoFinale ? 1 - clamp01((d - kIn - 0.3) / Math.max(0.2, k - kIn - 0.3)) : 1; }, fin() { V.pos = [da[0] + g[0] * k, da[1] + g[1] * k, da[2] + g[2] * k]; } };
   }
   const segAtterra = () => ({ dur: 120, upd(u) { V.pScale = 1 - 0.16 * Math.sin(Math.PI * u); }, fin() { V.pScale = 1; } });
-  const segMorte = (tipo, rot) => ({ dur: 380, ini() { V.pAlpha = 0; V.flash = tipo === 'punta' ? 1 : 0.45; V.shake = tipo === 'punta' ? 0.7 : 0.5; toast(tipo === 'punta' ? 'Punta!' : 'Nel vuoto!' + (rot ? ' La rotazione è persa' : ''), true); }, upd(u) { V.flash = (tipo === 'punta' ? 1 : 0.45) * (1 - u); V.shake = (tipo === 'punta' ? 0.7 : 0.5) * (1 - u); } });
+  const segMorte = tipo => ({ dur: 380, ini() { V.pAlpha = 0; V.flash = tipo === 'punta' ? 1 : 0.45; V.shake = tipo === 'punta' ? 0.7 : 0.5; toast(tipo === 'punta' ? 'Punta!' : 'Nel vuoto!', true); }, upd(u) { V.flash = (tipo === 'punta' ? 1 : 0.45) * (1 - u); V.shake = (tipo === 'punta' ? 0.7 : 0.5) * (1 - u); } });
   const segRitorno = (S0, base) => {
     const B1 = base ? matB({ r: base.r, u: base.u }) : null, ang = base ? { dx: [2, -1], sx: [2, 1], ind: [0, 1], av: [0, -1] }[base.dir] : null;
     return { dur: base ? 420 : 260, ini() { V.pos = S0.p.slice(); V.pAlpha = 0; for (let i = 0; i < Lv.monete.length; i++) V.coinT[i] = (S0.c >> i) & 1 ? -2 : -1; },
@@ -372,16 +374,16 @@ void main(){
     if (passi.length && passi[0].k === 'passo') {
       const p0 = passi.shift();
       segs.push(segMuovi(cur, p0.p, p0.moneta)); cur = p0.p.slice();
-      if (p0.fatale === 'punta') { segs.push(segMorte('punta', false), segRitorno(S0, null)); return segs; }
-      if (p0.fatale === 'vuoto') { segs.push(segCade(cur, g, [], 'passo', 3), segMorte('vuoto', false), segRitorno(S0, null)); return segs; }
+      if (p0.fatale === 'punta') { segs.push(segMorte('punta'), segRitorno(S0, null)); return segs; }
+      if (p0.fatale === 'vuoto') { segs.push(segCade(cur, g, [], 'passo', 3), segMorte('vuoto'), segRitorno(S0, null)); return segs; }
     }
     if (passi.length || r.morto) {
       const ultimo = passi[passi.length - 1], fat = ultimo && ultimo.fatale;
       if (fat === 'vuoto') segs.push(segCade(cur, g, passi, 'caduta', 2));
       else if (passi.length) segs.push(segCade(cur, g, passi, null, 0));
       if (!r.morto && passi.length >= 2) segs.push(segAtterra());
-      if (fat === 'punta') segs.push(segMorte('punta', rot), segRitorno(S0, base));
-      else if (fat === 'vuoto') segs.push(segMorte('vuoto', rot), segRitorno(S0, base));
+      if (fat === 'punta') segs.push(segMorte('punta'), segRitorno(S0, base));
+      else if (fat === 'vuoto') segs.push(segMorte('vuoto'), segRitorno(S0, base));
     }
     return segs;
   }
@@ -414,13 +416,22 @@ void main(){
   }
   function vittoria() {
     fineLivello = true; V.vinta = ora();
+    const LIV2 = self.GRAVITA_LIVELLI, prima = GRPROG.completo(LIV2, LIV);
     const n = GR3.usate(P), def = LIV[liv], migliore = GRPROG.salva(def, n), rec = GRPROG.record(def);
+    const diamante = !prima && GRPROG.completo(LIV2, LIV);          // era l'ultimo che mancava
     salvaUi();
     const mio = P;
     setTimeout(() => {
       if (P !== mio || !fineLivello) return;
       $('fineTesto').innerHTML = 'Rotazioni usate: <b>' + n + '</b> su ' + P.budget + '.' + (migliore && n < P.budget ? '<br>Nuovo record!' : rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : '') + (P.morti ? '<br>Cadute: <b>' + P.morti + '</b>.' : '<br>Senza cadute!');
-      $('avanti').hidden = liv >= LIV.length - 1;
+      if (diamante) $('fineTesto').innerHTML += '<br>Hai risolto tutti i ' + (LIV2.length + LIV.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
+      $('fineTitolo').textContent = diamante ? 'Diamante!' : 'Risolto';
+      $('fineGemma').innerHTML = diamante ? GRPROG.GEMMA : '';
+      const j = liv + 1 < LIV.length ? liv + 1 : GRPROG.prossimo(LIV, liv), k = j < 0 ? GRPROG.prossimo(LIV2, -1) : -1;
+      dopo = diamante ? { vai: '../../#giochi', testo: 'Vai a vederlo' }
+        : j >= 0 ? { vai: '#' + LIV[j].id, testo: j === liv + 1 ? 'Livello successivo' : 'Vai al livello ' + (j + 1) }
+        : k >= 0 ? { vai: '../gravita/#' + LIV2[k].id, testo: 'Passa al piano' } : null;
+      $('avanti').hidden = !dopo; if (dopo) $('avanti').textContent = dopo.testo;
       $('fine').hidden = false; if (window.gdsAppare) gdsAppare($('fine'));
     }, ridotto ? 0 : 700);
   }
@@ -429,22 +440,21 @@ void main(){
   let tToast = 0;
   function toast(t, male) { const e = $('toast'); e.textContent = t; e.className = (male ? 'male ' : '') + 'su'; clearTimeout(tToast); tToast = setTimeout(() => { e.classList.remove('su'); }, 1400); }
   function aggiornaHud() {
-    const rim = GR3.rimaste(P), perse = P.perse, pall = $('pall');
+    const rim = GR3.rimaste(P), pall = $('pall');
     pall.textContent = '';
-    for (let i = 0; i < P.budget; i++) { const d = document.createElement('i'); d.className = i < rim ? '' : (i < rim + perse ? 'persa' : 'usata'); pall.appendChild(d); }
+    for (let i = 0; i < P.budget; i++) { const d = document.createElement('i'); d.className = i < rim ? '' : 'usata'; pall.appendChild(d); }
     const mon = $('mon'); mon.textContent = ''; mon.parentElement.hidden = !Lv.monete.length;
     for (let i = 0; i < Lv.monete.length; i++) { const d = document.createElement('i'); if ((P.S.c >> i) & 1) d.className = 'presa'; mon.appendChild(d); }
     $('annulla').disabled = !P.storia.length || !!anim;
   }
   function salvaUi() {
-    try { localStorage.setItem('gds-gravita3d', JSON.stringify({ liv: LIV[liv].id, az: fineLivello ? [] : P.storia.map(h => h.az), perse: fineLivello ? 0 : P.perse })); } catch (e) {}
+    try { localStorage.setItem('gds-gravita3d', JSON.stringify({ liv: LIV[liv].id, az: fineLivello ? [] : P.storia.map(h => h.az) })); } catch (e) {}
   }
   /* riprende la partita lasciata a metà (solo azioni ancora valide) */
   function riprendi() {
     let u = null; try { u = JSON.parse(localStorage.getItem('gds-gravita3d')); } catch (e) {}
     if (!u || u.liv !== LIV[liv].id || !Array.isArray(u.az)) return;
     for (const az of u.az) { if (GR3.fai(P, az).esito !== 'ok') break; }
-    P.perse = Math.max(0, Math.min(P.budget - GR3.usate(P), Math.trunc(u.perse) || 0));
   }
   const guidaVista = { Su: false, Giu: false };
   function guidaUsata(k) { if (guidaVista[k]) return; guidaVista[k] = true; $('guida' + k).classList.add('nascosta'); }
@@ -520,10 +530,13 @@ void main(){
   });
   $('trasp').addEventListener('click', () => { GV.tr = !GV.tr; $('trasp').classList.toggle('on', GV.tr); $('trasp').setAttribute('aria-pressed', GV.tr); });
   $('centra').addEventListener('click', () => { if (ridotto) versoCentro(1); else GV.centra = true; });
-  $('pad').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) agisciV('g', b.dataset.s); });
+  /* le frecce agiscono appena il dito tocca (anche col secondo pollice, col primo sul joystick); click senza dito = tastiera */
+  const freccia = e => { const b = e.target.closest('button[data-s]'); if (b) agisciV('g', b.dataset.s); };
+  $('pad').addEventListener('pointerdown', e => { if (e.button <= 0) freccia(e); });
+  $('pad').addEventListener('click', e => { if (e.detail === 0) freccia(e); });
   $('annulla').addEventListener('click', annulla);
   $('rigioca').addEventListener('click', ricomincia);
-  $('avanti').addEventListener('click', () => { location.hash = LIV[liv + 1].id; });
+  $('avanti').addEventListener('click', () => { if (!dopo) return; if (dopo.vai[0] === '#') location.hash = dopo.vai.slice(1); else location.href = dopo.vai; });
   (function dueTocchi(btn, testo, fa, serve) {            // due tocchi entro 3 secondi, come il Reset di tutta l'app
     let t = null;
     btn.addEventListener('click', () => {
@@ -560,8 +573,10 @@ void main(){
     // distanza: il cubo deve stare largo ~64% dello schermo (la prospettiva ingrandisce la faccia vicina) e alto ~62%
     const fpx = (H / 2) / Math.tan(FOV / 2);
     if (GV.centra && versoCentro(0.2)) GV.centra = false;
-    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H)) * 1.2 / cam.zoom;   // un po' più lontano: di spigolo il cubo è più largo
-    Pm = prospettiva(FOV, W / H, 1, 120); Pm[9] = -0.1;                          // il cubo sta un po' in alto: sotto c'è il joystick
+    // il cubo sta nello spazio libero, sotto i contatori e sopra i tasti (conta sui telefoni piccoli)
+    const alto = H / dpr, SOPRA = 40, SOTTO = 150, libero = Math.max(160, alto - SOPRA - SOTTO) * dpr;
+    dist = Math.max(n * fpx / (0.64 * W), 1.5 * n * fpx / (0.62 * H), 1.5 * n * fpx / (1.1 * libero)) * 1.2 / cam.zoom;   // un po' più lontano: di spigolo il cubo è più largo
+    Pm = prospettiva(FOV, W / H, 1, 120); Pm[9] = -Math.min(0.24, (SOTTO - SOPRA) / alto);
     Mv = mul3(matK(), V.B);
     const sh = V.shake > 0.001 ? V.shake : 0, sx = sh ? (Math.random() - 0.5) * 0.4 * sh : 0, sy = sh ? (Math.random() - 0.5) * 0.4 * sh : 0;
     Vt = [-(Mv[0] * c + Mv[1] * c + Mv[2] * c) + sx, -(Mv[3] * c + Mv[4] * c + Mv[5] * c) + sy, -(Mv[6] * c + Mv[7] * c + Mv[8] * c) - dist];
@@ -651,7 +666,7 @@ void main(){
     $('annulla').disabled = !P.storia.length || !!anim;
     disegna(now);
   }
-  window.gravita3d = { vista() { return { K: matK(), K0: mul3(rotX(PITCH), rotY(YAW)), yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, tr: GV.tr, centra: GV.centra, Mv: Mv.slice() }; }, risolvi(x, y) { return risolvi(x, y); }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, perse: P.perse, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
+  window.gravita3d = { vista() { return { K: matK(), K0: mul3(rotX(PITCH), rotY(YAW)), yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, tr: GV.tr, centra: GV.centra, Mv: Mv.slice() }; }, risolvi(x, y) { return risolvi(x, y); }, stato() { return { livello: liv + 1, rimaste: GR3.rimaste(P), usate: GR3.usate(P), morti: P.morti, p: P.S.p.slice(), r: P.S.r.slice(), u: P.S.u.slice(), monete: P.S.c, tutte: Lv.tutte, vinto: GR3.vinto(Lv, P.S), animando: !!anim, finito: fineLivello }; }, agisci, def: () => LIV[liv] };
   rotta(); requestAnimationFrame(ciclo);
   addEventListener('pageshow', e => { if (e.persisted) rotta(); });
 }

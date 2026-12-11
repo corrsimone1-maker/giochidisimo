@@ -1,4 +1,4 @@
-// Solver e ricerca dei livelli della demo 3D di GRAVITÀ (giochi/gravita3d/).
+// Solver e ricerca dei livelli del 3D di GRAVITÀ (giochi/gravita3d/).
 //   node strumenti/gravita3d.js                    controlla i livelli di livelli3d.js: rotazioni minime, modi, azioni
 //   node strumenti/gravita3d.js --duro N rotazioni seme monete punte secondi   stanze leggibili e dure (bit di decisione)
 //   node strumenti/gravita3d.js d3-01              un livello solo, con la soluzione passo per passo
