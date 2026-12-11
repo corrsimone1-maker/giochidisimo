@@ -289,4 +289,50 @@ function mondoACaso(n) {
   bene('livelli: validi, almeno 2 rotazioni, soluzione unica o quasi, budget giusto, la soluzione vince anche nel riferimento');
 }
 
+/* ---------- indizio: solver da qualunque stato (solver3d.js) contro una ricerca di riferimento scritta qui ---------- */
+{
+  const SOL3 = require('../giochi/gravita3d/solver3d.js');
+  const AZ = GR3.AZIONI;
+  function distRif(L, S0) {
+    const dist = new Set([GR3.chiave(S0)]);
+    let strato = [S0];
+    for (let k = 0; k < 30; k++) {
+      const coda = strato.slice(), prossimo = [];
+      for (let i = 0; i < coda.length; i++) {
+        const A = coda[i];
+        if (GR3.vinto(L, A)) return k;
+        for (const az of AZ) {
+          const r = GR3.applica(L, A, az); if (!r || r.morto) continue;
+          const key = GR3.chiave(r.S); if (dist.has(key)) continue;
+          dist.add(key);
+          (az[0] === 'g' ? prossimo : coda).push(r.S);
+        }
+      }
+      if (!prossimo.length) return null;
+      strato = prossimo;
+    }
+    return null;
+  }
+  let stati = 0, morti = 0;
+  for (const def of LIVELLI) {
+    const L = GR3.carica(def); let T = GR3.iniziale(L);
+    assert.strictEqual(SOL3.aiuto(L, T).minimo, SOL.minRotazioni(L).minimo, def.id + ': minimo dall\'inizio');
+    for (let i = 0; i < 40; i++) {
+      const a = AZ[ri(AZ.length)], u = GR3.applica(L, T, a);
+      if (!u || u.morto) continue;
+      T = u.S;
+      const h = SOL3.aiuto(L, T), rif = distRif(L, T);
+      stati++;
+      if (rif == null) { assert.strictEqual(h, null, def.id + ': stato senza uscita ma l\'indizio ne trova una'); morti++; continue; }
+      assert.ok(h, def.id + ': indizio mancante'); assert.strictEqual(h.minimo, rif, def.id + ': minimo dopo ' + i + ' azioni');
+      let V = T, rot = 0;
+      for (const z of h.percorso) { const w = GR3.applica(L, V, z); assert.ok(w && !w.morto, def.id + ': percorso dell\'indizio non valido'); V = w.S; if (z[0] === 'g') rot++; }
+      assert.ok(GR3.vinto(L, V) && rot === h.minimo, def.id + ': il percorso dell\'indizio non vince in ' + h.minimo);
+      assert.strictEqual(h.rot, h.percorso.find(z => z[0] === 'g') || null, 'prossima rotazione');
+      if (h.rot === null) assert.deepStrictEqual(h.qui, L.uscita, def.id + ': senza rotazioni si va all\'uscita');
+    }
+  }
+  bene('indizio: minimo dall\'inizio = solver dei livelli; ' + stati + ' stati a caso (' + morti + ' senza uscita) uguali alla ricerca di riferimento, percorso che vince');
+}
+
 console.log('\n' + ok + ' gruppi di prove ok');

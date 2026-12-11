@@ -132,11 +132,22 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .stick .manico{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--corallo);box-shadow:0 2px 12px rgba(240,101,79,.45)}
 .stick .tacca{position:absolute;top:50%;width:10px;height:2px;background:rgba(234,223,198,.3)}
 .stick .tacca.a{left:-18px}.stick .tacca.b{right:-18px}
-.barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 18px 10px}
-.conta{font-size:13.5px;font-weight:700;color:var(--tenue)}
+.barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px 10px}
+.conta{font-size:13px;font-weight:700;color:var(--tenue);text-align:right;white-space:nowrap}
+@media (max-width:400px){.conta .parola{display:none}}
 .conta b{color:var(--testo);font-family:var(--display);font-size:16px}
-.annulla{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.9);padding:9px 16px;font-weight:700;font-size:14px}
+.annulla{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.9);padding:9px 13px;font-weight:700;font-size:14px}
 .annulla:disabled{opacity:.35}
+.indizio{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--riga);border-radius:999px;background:rgba(27,37,64,.9);padding:9px 13px;font-weight:700;font-size:14px;color:var(--tenue);touch-action:none;-webkit-user-select:none;user-select:none}
+.indizio svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.indizio::before{content:"";position:absolute;inset:0;background:rgba(79,195,247,.28);transform:scaleX(0);transform-origin:left}
+.indizio.tiene::before{transform:scaleX(1);transition:transform .7s linear}
+.indizio:disabled{opacity:.35}
+.stato.indizio{color:var(--cielo);font-weight:700}
+.mira .anello{fill:rgba(79,195,247,.14);stroke:var(--cielo);stroke-width:.07;stroke-dasharray:.14 .1;animation:mira 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes mira{50%{transform:scale(1.14);opacity:.65}}
+.rotbtn.suggerito{border-color:var(--cielo);box-shadow:0 0 0 3px rgba(79,195,247,.3),0 0 18px rgba(79,195,247,.45);animation:lampeggia 1.2s ease-in-out infinite}
+@keyframes lampeggia{50%{box-shadow:0 0 0 6px rgba(79,195,247,.12),0 0 8px rgba(79,195,247,.2)}}
 @keyframes scossa{20%{transform:translateX(-4px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
 .scossa{animation:scossa .32s}
 
@@ -150,7 +161,7 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font-weight:800;font-size:16px;margin-top:8px;background:var(--corallo);color:var(--notte);cursor:pointer}
 .btn.sec{background:transparent;border:1px solid var(--riga);color:var(--testo);font-weight:700}
 
-@media (prefers-reduced-motion:reduce){.el,.gp,.mondo.anim{transition:none}.scossa,.pips.esaurite{animation:none}}
+@media (prefers-reduced-motion:reduce){.el,.gp,.mondo.anim,.indizio.tiene::before{transition:none}.scossa,.pips.esaurite,.mira .anello,.rotbtn.suggerito{animation:none}}
 </style>
 </head>
 <body>
@@ -199,6 +210,7 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
     </div>
     <div class="barra">
       <button class="annulla" id="annulla" type="button" aria-label="Annulla l’ultima azione"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Annulla</button>
+      <button class="indizio" id="indizio" type="button" aria-label="Indizio: tieni premuto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Indizio</button>
       <div class="conta" id="conta"></div>
     </div>
   </section>
@@ -218,6 +230,7 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 
 <script src="progressi.js"></script>
 <script src="motore.js"></script>
+<script src="solver.js"></script>
 <script src="livelli.js"></script>
 <script src="../gravita3d/livelli3d.js"></script>
 <script>
@@ -326,6 +339,7 @@ function costruisci() {
   const ox = (N - L.w) / 2, oy = (N - L.h) / 2;
   const svg = el('svg', { viewBox: '0 0 ' + N + ' ' + N, preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': 'Stanza' });
   const st = el('g', { transform: 'translate(' + ox + ' ' + oy + ')' }, svg);
+  G.st = st;
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (!L.muro[y * L.w + x]) el('rect', { class: 'pav', x, y, width: 1, height: 1 }, st);
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const i = y * L.w + x;
@@ -410,17 +424,64 @@ function aggiornaHud() {
     gt.className = 'gettoni' + (n === L.monete.length ? ' fatti' : '');
     gt.innerHTML = '<i></i><span>' + n + '/' + L.monete.length + '</span>';
   }
-  $('conta').innerHTML = '<b>' + S.r + '</b> ' + (S.r === 1 ? 'rotazione' : 'rotazioni') + (record(G.def) != null ? ' · record <b>' + record(G.def) + '</b>' : '');
+  $('conta').innerHTML = '<b>' + S.r + '</b><span class="parola"> ' + (S.r === 1 ? 'rotazione' : 'rotazioni') + '</span>' + (record(G.def) != null ? ' · record <b>' + record(G.def) + '</b>' : '');
   $('annulla').disabled = !G.storia.length || G.occ;
+  $('indizio').disabled = G.occ || G.vinto;
   G.uscita.classList.toggle('vinta', G.vinto);
   $('rotSx').disabled = $('rotDx').disabled = false;
 }
 
 function messaggio(testo, avviso) {
   const s = $('stato'); clearTimeout(messaggio.t);
-  s.textContent = testo; s.classList.toggle('avviso', !!avviso);
+  if (G && G.mira) { G.mira.remove(); G.mira = null; $('rotSx').classList.remove('suggerito'); $('rotDx').classList.remove('suggerito'); }
+  s.classList.remove('indizio'); s.textContent = testo; s.classList.toggle('avviso', !!avviso);
   if (avviso) messaggio.t = setTimeout(() => { if (G) { s.textContent = G.def.nota || ''; s.classList.remove('avviso'); } }, 1600);
 }
+
+/* ---------- indizio (tenendo premuto): dove andare e in che verso ruotare, mai la soluzione intera ---------- */
+function spegniIndizio() {
+  if (!G) return;
+  if (G.mira) { G.mira.remove(); G.mira = null; }
+  $('rotSx').classList.remove('suggerito'); $('rotDx').classList.remove('suggerito');
+  const s = $('stato');
+  if (s.classList.contains('indizio')) { s.classList.remove('indizio'); s.textContent = G.def.nota || ''; }
+}
+function indizio() {
+  if (!G || G.occ || G.vinto) return;
+  spegniIndizio();
+  const { L, S } = G, rimaste = L.budget == null ? Infinity : L.budget - S.r;
+  const a = GRSOL.aiuto(L, S);
+  let testo, mira = null, rot = null;
+  if (!a) testo = 'Da qui non si vince più: annulla.';
+  else if (a.minimo > rimaste) testo = 'Ne servono ' + a.minimo + ', ne restano ' + rimaste + ': annulla.';
+  else {
+    mira = a.qui; rot = a.rot;
+    const verso = rot === 'r:+' ? 'orario ↻' : 'antiorario ↺', ancora = ' (ancora ' + a.minimo + ')';
+    testo = !rot ? 'Basta camminare fino all’uscita.' : a.ora ? 'Ruota in senso ' + verso + ancora : 'Cella segnata, poi ' + (rot === 'r:+' ? '↻' : '↺') + ancora;
+  }
+  const s = $('stato'); clearTimeout(messaggio.t);
+  s.textContent = testo; s.className = 'stato indizio';
+  if (mira) {
+    const g = el('g', { class: 'mira' }, G.st);
+    el('circle', { class: 'anello', cx: mira[0] + .5, cy: mira[1] + .5, r: .44 }, g);
+    G.mira = g;
+  }
+  if (rot) $(rot === 'r:+' ? 'rotDx' : 'rotSx').classList.add('suggerito');
+}
+/* Tenere premuto 0,7 s (il fondo si riempie); un tocco breve dice come si fa. */
+(function () {
+  const b = $('indizio'); let t = null, preso = false;
+  const ferma = () => { clearTimeout(t); t = null; b.classList.remove('tiene'); };
+  b.addEventListener('pointerdown', e => {
+    if (b.disabled) return;
+    preso = false; b.classList.remove('tiene'); void b.offsetWidth; b.classList.add('tiene');
+    t = setTimeout(() => { preso = true; ferma(); indizio(); if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) {} } }, 700);
+  });
+  b.addEventListener('pointerup', () => { if (t && !preso) { ferma(); messaggio('Tieni premuto per l’indizio.', true); } });
+  b.addEventListener('pointerleave', ferma); b.addEventListener('pointercancel', ferma);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); indizio(); } });
+})();
 
 function salvaUi() { scrivi(K_UI, { liv: G.def.id, az: G.vinto ? [] : G.az.slice(-600) }); }
 
@@ -432,7 +493,8 @@ function apri(id) {
   $('hub').hidden = true; $('gioco').hidden = false; $('fine').hidden = true;
   if (window.gdsAppare) gdsAppare($('gioco'));
   $('titolo').innerHTML = def.nome + '<small>Livello ' + (i + 1) + '</small>';
-  $('stato').textContent = def.nota || ''; $('stato').classList.remove('avviso');
+  $('stato').textContent = def.nota || ''; $('stato').classList.remove('avviso', 'indizio');
+  $('rotSx').classList.remove('suggerito'); $('rotDx').classList.remove('suggerito');
   costruisci();
   // riprende le azioni già fatte (si controlla che siano ancora valide e non mortali)
   const u = leggi(K_UI);
@@ -469,7 +531,7 @@ async function agisci(az) {
     else { const p = $('pips'); p.classList.remove('esaurite'); void p.offsetWidth; p.classList.add('esaurite'); messaggio('Rotazioni finite: puoi ancora camminare, oppure annulla.', true); }
     return false;
   }
-  G.occ = true; $('guida').classList.add('spenta');
+  G.occ = true; $('guida').classList.add('spenta'); spegniIndizio();
   const mia = G, v = ++G.vers, prima = G.S, angPrima = G.ang;
   if (r.tipo === 'rotazione') {
     G.ang += az === 'r:+' ? 90 : -90;
@@ -508,7 +570,7 @@ function annulla() {
   if (!G || G.occ || !G.storia.length) return;
   let e = G.storia.pop(); G.az.pop();
   if (e.tipo === 'm') while (G.storia.length && G.storia[G.storia.length - 1].tipo === 'm') { e = G.storia.pop(); G.az.pop(); }
-  G.vers++;
+  G.vers++; spegniIndizio();
   const giro = G.ang !== e.ang;
   G.S = e.S; G.ang = e.ang; G.vinto = false;
   $('fine').hidden = true;
@@ -517,7 +579,7 @@ function annulla() {
 
 function ricomincia() {
   if (!G || G.occ) return;
-  G.vers++;
+  G.vers++; spegniIndizio();
   G.storia = []; G.az = []; G.vinto = false;
   const giro = G.ang !== 0; G.ang = 0;
   const { L, S } = GR.carica(G.def); G.S = GR.assesta(L, S).S;

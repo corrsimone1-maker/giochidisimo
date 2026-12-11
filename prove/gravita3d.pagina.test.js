@@ -258,6 +258,40 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       v('senza WebGL2: messaggio in italiano e nessun errore', (await p2.$eval('#nogl', e => !e.hidden && /WebGL2/.test(e.textContent))) && e2.length === 0, e2.join('|'));
       await c2.close();
     }
+    // indizio: tenendo premuto compare la cella e la freccia giusta; sparisce con l'azione dopo; seguendolo si vince col minimo
+    {
+      const k = LIV.findIndex(d => d.id === 'd3-02') >= 0 ? LIV.findIndex(d => d.id === 'd3-02') : 1;
+      await vai(k);
+      const tieni = async ms => { const b = await page.$eval('#indizio', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(120); };
+      const SETT = { sx: [-1, 0], dx: [1, 0], av: [0, 1], ind: [0, -1] };
+      await tieni(150);
+      v(tag + 'indizio: un tocco breve dice di tenere premuto e non lo mostra', (await page.evaluate(() => window.gravita3d.indizio())) === null && /Tieni premuto/.test(await page.$eval('#toast', e => e.textContent)));
+      await tieni(900);
+      const h = await page.evaluate(() => window.gravita3d.aiuto()), ind = await page.evaluate(() => window.gravita3d.indizio());
+      v(tag + 'indizio: tenendo premuto si attiva, con la cella da raggiungere', ind && JSON.stringify(ind.qui) === JSON.stringify(h.qui) && ind.rot === h.rot, JSON.stringify(ind));
+      const nota = await page.$eval('#nota', e => [e.className, e.textContent]);
+      v(tag + 'indizio: la nota dice cosa fare e quante rotazioni mancano', /indizio/.test(nota[0]) && nota[1].includes('ancora ' + h.minimo), nota.join(' | '));
+      await page.waitForTimeout(200);
+      if (h.rot) {
+        const suggerite = await page.$$eval('#pad button.suggerito', bs => bs.map(b => b.dataset.s));
+        const atteso = await page.evaluate(([rot, sett]) => Object.keys(sett).filter(s => window.gravita3d.risolvi(sett[s][0], sett[s][1]) === rot.slice(2)), [h.rot, SETT]);
+        v(tag + 'indizio: lampeggia la freccia della gravità giusta', suggerite.length === 1 && suggerite[0] === atteso[0], suggerite.join() + ' atteso ' + atteso.join());
+      }
+      await scatto('09-indizio');
+      await page.evaluate(az => window.gravita3d.agisci(az), h.percorso[0]); await attendi();
+      v(tag + 'indizio: dopo un’azione sparisce', (await page.evaluate(() => window.gravita3d.indizio())) === null && (await page.$$('#pad button.suggerito')).length === 0 && !(await page.$eval('#nota', e => e.classList.contains('indizio'))));
+      // seguendo solo gli indizi si vince con il minimo di rotazioni
+      await vai(k);
+      const min = (await page.evaluate(() => window.gravita3d.aiuto())).minimo;
+      for (let i = 0; i < 200 && !(await stato()).vinto; i++) { const a = await page.evaluate(() => window.gravita3d.aiuto().percorso[0]); await page.evaluate(az => window.gravita3d.agisci(az), a); await attendi(); }
+      const f = await stato();
+      v(tag + 'indizio: seguendolo passo passo si vince con ' + min + ' rotazioni', f.vinto && f.usate === min, f.usate + ' usate');
+      await vai(k);
+      await page.evaluate(() => { self.__a = GRSOL3.aiuto; GRSOL3.aiuto = () => null; });
+      await tieni(900);
+      v(tag + 'indizio: stato senza uscita → «Da qui non si vince più»', /non si vince più/.test(await page.$eval('#nota', e => e.textContent)) && (await page.evaluate(() => window.gravita3d.indizio())).qui === null);
+      await page.evaluate(() => { GRSOL3.aiuto = self.__a; });
+    }
     // diamante dal 3D: manca solo il primo livello 3D, lo si risolve
     {
       await page.goto('http://localhost:8765/giochi/gravita/index.html'); await page.waitForSelector('.liv');

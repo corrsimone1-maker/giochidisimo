@@ -610,6 +610,13 @@ stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocc
   «Centra la vista». Il cubo si centra nello spazio tra i contatori e i tasti (conta sui telefoni piccoli). Livelli nuovi: `node strumenti/gravita3d.js --duro N rotazioni seme monete punte secondi` (stesse regole del 2D:
   `inutili: 0`, `modi` 1; fatica da 3 a 34 bit nell'elenco).
   Nel 2D e nel 3D il riferimento delle prove ruota **davvero** il mondo, così il motore non si controlla con se stesso.
+- **Indizio** (scelto da Claude il 11/12/2026, «fai tu»): tasto «Indizio» nella barra del piano e nella colonna di sinistra del 3D, da **tenere
+  premuto** 0,7 s (un tocco breve dice come si fa). Mostra solo la **prossima** mossa, mai la soluzione: la cella dove andare (cornice
+  azzurra: anello tratteggiato nel piano, cubo nel 3D) e il tasto di rotazione / la freccia della gravità che lampeggia, più «ancora N» (rotazioni
+  che mancano). Se da lì non si vince più, o servono più rotazioni di quelle che restano, dice «annulla». Non tocca record né storico; sparisce
+  alla prima azione, ad Annulla e a Ricomincia. Lo calcola `giochi/gravita/solver.js` (`self.GRSOL.aiuto(L, S)`) e `giochi/gravita3d/solver3d.js`
+  (`self.GRSOL3`): ricerca a strati **da qualunque stato** (come `strumenti/gravita.js`, che resta lo strumento per i livelli), passi a piedi in
+  ampiezza; minimo di rotazioni identico al riferimento nelle prove (`prove/gravita*.test.js`, gruppo «indizio»); stanno in `extra`.
 - **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D; stelle (e poi la dark matter).
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
   tutti i livelli); nel browser `prove/gravita.pagina.test.js` e `prove/gravita3d.pagina.test.js` (servono `python3 -m http.server 8765`;

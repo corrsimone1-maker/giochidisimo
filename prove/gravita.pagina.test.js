@@ -157,6 +157,53 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       await apri('materia-05'); await foto('09-blocchi');
       await apri('mondo-13'); await foto('10-livello-lungo');
     }
+    /* ---- indizio: si tiene premuto, mostra la cella e il verso, sparisce all'azione dopo ---- */
+    {
+      const tieni = async ms => { const b = await page.$eval('#indizio', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(60); };
+      const mira = () => page.evaluate(() => { const c = document.querySelector('.mira .anello'); return c ? [+c.getAttribute('cx') - .5, +c.getAttribute('cy') - .5] : null; });
+      const sugg = () => page.evaluate(() => ['rotSx', 'rotDx'].filter(i => document.getElementById(i).classList.contains('suggerito')));
+      await apri('mondo-05');
+      await tieni(150);
+      v(tag + 'indizio: un tocco breve non lo mostra, dice di tenere premuto', (await mira()) === null && /Tieni premuto/.test(await page.$eval('#stato', e => e.textContent)));
+      await page.waitForTimeout(1800);
+      await tieni(900);
+      const h = await page.evaluate(() => { const a = GRSOL.aiuto(G.L, G.S); return { qui: a.qui, rot: a.rot, ora: a.ora, minimo: a.minimo }; });
+      const m = await mira();
+      v(tag + 'indizio: tenendo premuto compare la cella da raggiungere', m && m[0] === h.qui[0] && m[1] === h.qui[1], JSON.stringify(m) + ' ' + JSON.stringify(h));
+      const t = await page.$eval('#stato', e => [e.className, e.textContent]);
+      v(tag + 'indizio: il testo dice cosa fare e quante rotazioni mancano', /indizio/.test(t[0]) && t[1].includes('ancora ' + h.minimo), t.join(' | '));
+      v(tag + 'indizio: lampeggia il tasto di rotazione giusto', (await sugg()).join() === (h.rot === 'r:+' ? 'rotDx' : 'rotSx'), (await sugg()).join());
+      await foto('13-indizio');
+      await page.keyboard.press('ArrowRight'); await libera(); await page.waitForTimeout(150);
+      v(tag + 'indizio: dopo un’azione sparisce (cella, tasto e testo)', (await mira()) === null && (await sugg()).length === 0 && !(await page.$eval('#stato', e => e.classList.contains('indizio'))));
+      // dopo una mossa che non è quella suggerita l'indizio si rifà da lì e il minimo non scende sotto quello vero
+      const prima = await page.evaluate(() => GRSOL.aiuto(G.L, G.S).minimo);
+      await tieni(900);
+      v(tag + 'indizio: si può richiedere di nuovo', (await mira()) !== null && prima > 0);
+      await page.tap('#annulla'); await page.waitForTimeout(200);
+      v(tag + 'indizio: Annulla lo toglie', (await mira()) === null && (await sugg()).length === 0);
+      // senza rotazioni rimaste, e quando non si vince più (il solver finto dice «nessuna via»)
+      await page.evaluate(() => { G.S = Object.assign({}, G.S, { r: G.L.budget }); });
+      await tieni(900);
+      v(tag + 'indizio: con le rotazioni finite dice di annullare', /Ne servono \d+, ne restano 0.*annulla/.test(await page.$eval('#stato', e => e.textContent)) && (await mira()) === null, await page.$eval('#stato', e => e.textContent));
+      await apri('mondo-05');
+      await page.evaluate(() => { self.__aiuto = GRSOL.aiuto; GRSOL.aiuto = () => null; });
+      await tieni(900);
+      v(tag + 'indizio: stato senza uscita → «Da qui non si vince più»', /non si vince più/.test(await page.$eval('#stato', e => e.textContent)) && (await mira()) === null);
+      await page.evaluate(() => { GRSOL.aiuto = self.__aiuto; });
+      // seguendo solo gli indizi (camminata fino alla cella + rotazione) si vince col minimo di rotazioni, su più livelli
+      for (const id of ['mondo-03', 'materia-05', 'limite-02']) {
+        await apri(id);
+        const min = (await page.evaluate(() => GRSOL.aiuto(G.L, G.S))).minimo;
+        for (let k = 0; k < 400 && !(await stato()).vinto; k++) {
+          const a = await page.evaluate(() => { const a = GRSOL.aiuto(G.L, G.S); return a.percorso[0]; });
+          await page.keyboard.press({ 'm:+': 'ArrowRight', 'm:-': 'ArrowLeft', 'r:+': 'e', 'r:-': 'q' }[a]); await libera();
+        }
+        const f = await stato();
+        v(tag + 'indizio: seguendolo passo passo ' + id + ' si vince in ' + min + ' rotazioni', f.vinto && f.r === min, f.r + ' rotazioni');
+      }
+      await page.evaluate(() => localStorage.removeItem('gds-gravita'));
+    }
     /* ---- diamante: manca un solo livello, lo si risolve, e la home diventa di diamante ---- */
     await page.evaluate(() => {
       const t = {}; for (const d of [...GRAVITA_LIVELLI, ...GRAVITA3D_LIVELLI]) if (d.id !== 'mondo-01') t[d.id] = { m: 99, f: GRPROG.firma(d) };
