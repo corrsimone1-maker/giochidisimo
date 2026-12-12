@@ -157,6 +157,55 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
       await apri('materia-05'); await foto('09-blocchi');
       await apri('mondo-13'); await foto('10-livello-lungo');
     }
+    /* ---- perfetto: il record uguale al minimo è oro nell'elenco; a fine livello «Perfetto» oppure «Si può fare con meno» ---- */
+    {
+      const GRn = require('../giochi/gravita/motore.js'), SOLn = require('../giochi/gravita/solver.js');
+      const minimo = def => { const { L, S } = GRn.carica(def); return SOLn.aiuto(L, GRn.assesta(L, S).S).minimo; };
+      // un percorso che vince con esattamente k rotazioni (ricerca in ampiezza sugli stati con il numero di rotazioni)
+      const conRot = (def, k) => {
+        const { L, S } = GRn.carica(def), S0 = GRn.assesta(L, S).S, vis = new Map([[GRn.chiave(S0) + '|0', null]]);
+        let coda = [[S0, 0, []]];
+        while (coda.length) {
+          const nuova = [];
+          for (const [A, r, via] of coda) {
+            if (GRn.vinto(L, A) && r === k) return via;
+            for (const az of GRn.AZIONI) {
+              const u = GRn.applica(L, A, az); if (!u || u.morte) continue;
+              const rr = r + (az[0] === 'r' ? 1 : 0); if (rr > k) continue;
+              const key = GRn.chiave(u.S) + '|' + rr; if (vis.has(key)) continue;
+              vis.set(key, 1); nuova.push([u.S, rr, via.concat(az)]);
+            }
+          }
+          coda = nuova;
+        }
+        return null;
+      };
+      const tasti = { 'm:+': 'ArrowRight', 'm:-': 'ArrowLeft', 'r:+': 'e', 'r:-': 'q' };
+      const gioca = async via => { for (const z of via) { await libera(); await page.keyboard.press(tasti[z]); } await page.waitForSelector('#fine:not([hidden])', { timeout: 6000 }).catch(() => {}); };
+      const D = id => LIV.find(d => d.id === id);
+      const m1 = minimo(D('mondo-01')), m3 = minimo(D('mondo-03'));
+      const storicoPrima = await page.evaluate(() => localStorage.getItem('gds-gravita-storico'));
+      await page.evaluate(([a, b, ma, mb]) => { localStorage.setItem('gds-gravita-storico', JSON.stringify({ v: 1, t: { [a]: { m: ma, f: GRPROG.firma(GRAVITA_LIVELLI.find(d => d.id === a)) }, [b]: { m: mb, f: GRPROG.firma(GRAVITA_LIVELLI.find(d => d.id === b)) } } })); localStorage.removeItem('gds-gravita'); }, ['mondo-01', 'mondo-03', m1, m3 + 1]);
+      await page.goto(URL); await page.waitForSelector('.liv.fatto'); await page.waitForTimeout(400);
+      const cl = id => page.$eval('.liv[data-id="' + id + '"]', e => e.className);
+      v(tag + 'perfetto: record = minimo → oro nell’elenco', /perfetto/.test(await cl('mondo-01')), await cl('mondo-01'));
+      v(tag + 'perfetto: record sopra il minimo → niente oro', !/perfetto/.test(await cl('mondo-03')), await cl('mondo-03'));
+      await page.goto(URL + '#3d'); await page.waitForSelector('.liv'); await page.waitForTimeout(400);
+      v(tag + 'perfetto: nessun errore calcolando i minimi del 3D', (await page.$$('.liv.perfetto')).length === 0);
+      await page.goto(URL); await page.waitForSelector('.liv');
+      const scelto = ['mondo-01', 'mondo-04', 'mondo-05', 'mondo-03'].find(id => conRot(D(id), minimo(D(id)) + 1));
+      v(tag + 'perfetto: c’è un livello con una soluzione a una rotazione in più (ok per la prova)', !!scelto, scelto);
+      await apri(scelto);
+      const via = conRot(D(scelto), minimo(D(scelto)) + 1);
+      await gioca(via);
+      const t1 = await page.$eval('#fineTesto', e => e.textContent);
+      v(tag + 'fine livello con una rotazione in più: «Si può fare con meno», senza dire quante', /Si può fare con meno rotazioni/.test(t1) && !/Perfetto/.test(t1), t1);
+      await page.goto(URL); await page.waitForSelector('.liv'); await apri(scelto);
+      await gioca(risolvi(D(scelto)).percorso);
+      const t2 = await page.$eval('#fineTesto', e => e.textContent);
+      v(tag + 'fine livello col minimo: «Perfetto»', /Perfetto: meglio di così non si può/.test(t2), t2);
+      await page.evaluate(sp => { if (sp) localStorage.setItem('gds-gravita-storico', sp); else localStorage.removeItem('gds-gravita-storico'); localStorage.removeItem('gds-gravita'); }, storicoPrima);
+    }
     /* ---- indizio: si tiene premuto, mostra la cella e il verso, sparisce all'azione dopo ---- */
     {
       const tieni = async ms => { const b = await page.$eval('#indizio', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(60); };

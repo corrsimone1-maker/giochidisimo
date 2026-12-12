@@ -617,6 +617,10 @@ stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocc
   alla prima azione, ad Annulla e a Ricomincia. Lo calcola `giochi/gravita/solver.js` (`self.GRSOL.aiuto(L, S)`) e `giochi/gravita3d/solver3d.js`
   (`self.GRSOL3`): ricerca a strati **da qualunque stato** (come `strumenti/gravita.js`, che resta lo strumento per i livelli), passi a piedi in
   ampiezza; minimo di rotazioni identico al riferimento nelle prove (`prove/gravita*.test.js`, gruppo «indizio»); stanno in `extra`.
+- **Perfetto** (12/12/2026, scelto da Claude): se il record di un livello è già il **minimo** di rotazioni (calcolato dal solver dallo stato
+  iniziale, mai mostrato) la carta nell'elenco ha il bordo e la spunta in oro (`.liv.perfetto`, calcolata dopo il disegno, una carta alla volta; la
+  pagina dell'elenco carica `motore3d.js` e `solver3d.js` per i minimi del 3D). A fine livello: «Perfetto: meglio di così non si può.» oppure
+  «Si può fare con meno rotazioni.» (senza dire quante). Non c'entra con le stelle né con la dark matter, che restano da fare.
 - **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D; stelle (e poi la dark matter).
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
   tutti i livelli); nel browser `prove/gravita.pagina.test.js` e `prove/gravita3d.pagina.test.js` (servono `python3 -m http.server 8765`;

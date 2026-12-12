@@ -67,6 +67,8 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 .liv .n{font-family:var(--display);font-weight:800;font-size:15px}
 .liv .nm{font-size:12px;color:var(--tenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .liv .ok{position:absolute;top:5px;right:9px;font-size:12px;font-weight:800;color:var(--corallo-2)}
+.liv.fatto.perfetto{border-color:rgba(216,168,74,.75)}
+.liv.perfetto .ok{color:var(--oro)}
 .liv.fatto{border-color:rgba(240,101,79,.55)}
 .liv.chiuso{opacity:.38;cursor:default}
 .liv.chiuso .nm::before{content:'🔒 '}
@@ -233,6 +235,8 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 <script src="solver.js"></script>
 <script src="livelli.js"></script>
 <script src="../gravita3d/livelli3d.js"></script>
+<script src="../gravita3d/motore3d.js"></script>
+<script src="../gravita3d/solver3d.js"></script>
 <script>
 'use strict';
 /* Dati sul telefono (prefisso gds-, mai localStorage.clear):
@@ -254,6 +258,19 @@ const el = (tag, attr, padre) => { const e = document.createElementNS(SVGNS, tag
 
 /* ---------- progressi ---------- */
 const record = def => GRPROG.record(def);
+/* Il minimo di rotazioni di un livello, dallo stato iniziale (solver). Serve a dire «perfetto» e non si mostra mai: null se non si calcola. */
+const minimiCache = new Map();
+function minimoDi(def, tre) {
+  if (!minimiCache.has(def.id)) {
+    let m = null;
+    try {
+      if (tre) { const L = GR3.carica(def), a = GRSOL3.aiuto(L, GR3.iniziale(L)); m = a ? a.minimo : null; }
+      else { const { L, S } = GR.carica(def), a = GRSOL.aiuto(L, GR.assesta(L, S).S); m = a ? a.minimo : null; }
+    } catch (e) { m = null; }
+    minimiCache.set(def.id, m);
+  }
+  return minimiCache.get(def.id);
+}
 const indice = id => LIV.findIndex(l => l.id === id);
 const aperto = i => GRPROG.aperto(LIV, i);
 
@@ -325,6 +342,15 @@ function disegnaHub() {
       g.appendChild(b);
     });
   });
+  // «perfetto»: il record è già il minimo possibile. Si calcola dopo il disegno, una carta alla volta, per non far aspettare l'elenco.
+  const giro = disegnaHub.giro = (disegnaHub.giro || 0) + 1;
+  const daVedere = [...box.querySelectorAll('.liv.fatto')];
+  (function avanti() {
+    if (disegnaHub.giro !== giro || !daVedere.length) return;
+    const b = daVedere.shift(), def = lista.find(d => d.id === b.dataset.id), m = def && record(def), min = def ? minimoDi(def, tre) : null;
+    if (m != null && min != null && m <= min) b.classList.add('perfetto');
+    setTimeout(avanti, 0);
+  })();
 }
 
 /* ---------- partita ---------- */
@@ -596,6 +622,8 @@ function fine(nuovo) {
   const rec = record(G.def);
   const diamante = !prima && GRPROG.completo(LIV, LIV3);          // era l'ultimo che mancava
   let testo = 'In <b>' + n + '</b> ' + (n === 1 ? 'rotazione' : 'rotazioni') + ' su ' + bud + '.' + (migliore && rec === n && n < bud ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
+  const min = minimoDi(G.def, false);
+  if (min != null) testo += n <= min ? '<br>Perfetto: meglio di così non si può.' : '<br>Si può fare con meno rotazioni.';
   if (diamante) testo += '<br>Hai risolto tutti i ' + (LIV.length + LIV3.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
   $('fineTesto').innerHTML = testo;
   $('fineTitolo').textContent = diamante ? 'Diamante!' : 'Risolto';

@@ -300,6 +300,7 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       for (const az of SOL.risolvi(LIV[0], false).percorso) { await page.evaluate(a => window.gravita3d.agisci(a), az); await attendi(); }
       await page.waitForSelector('#fine:not([hidden])', { timeout: 4000 }).catch(() => {});
       v(tag + 'l’ultimo livello che mancava era in 3D: «Diamante!»', await page.evaluate(() => document.getElementById('fineTitolo').textContent === 'Diamante!' && !!document.querySelector('#fineGemma svg') && /39 livelli/.test(document.getElementById('fineTesto').textContent) && document.getElementById('avanti').textContent === 'Vai a vederlo'));
+      v(tag + 'fine livello col minimo in 3D: «Perfetto»', await page.evaluate(() => /Perfetto: meglio di così non si può/.test(document.getElementById('fineTesto').textContent)), await page.$eval('#fineTesto', e => e.textContent));
       await scatto('08-diamante');
       await page.click('#avanti'); await page.waitForSelector('li[data-gravita] a.diam', { timeout: 6000 }).catch(() => {});
       v(tag + '«Vai a vederlo» porta alla home col diamante', await page.evaluate(() => !!document.querySelector('li[data-gravita] a.diam')));
