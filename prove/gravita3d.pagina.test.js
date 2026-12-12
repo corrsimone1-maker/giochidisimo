@@ -305,6 +305,18 @@ const URL = 'http://localhost:8765/giochi/gravita3d/index.html';
       await page.click('#avanti'); await page.waitForSelector('li[data-gravita] a.diam', { timeout: 6000 }).catch(() => {});
       v(tag + '«Vai a vederlo» porta alla home col diamante', await page.evaluate(() => !!document.querySelector('li[data-gravita] a.diam')));
     }
+    // dark matter dal 3D: tutti al minimo tranne il primo livello 3D, che si risolve col minimo
+    {
+      await page.goto('http://localhost:8765/giochi/gravita/index.html'); await page.waitForSelector('.liv');
+      await page.evaluate(primo => { const t = {}; for (const d of [...GRAVITA_LIVELLI, ...GRAVITA3D_LIVELLI]) if (d.id !== primo) t[d.id] = { m: GRAVITA_MINIMI[d.id].m, f: GRPROG.firma(d) }; localStorage.setItem('gds-gravita-storico', JSON.stringify({ v: 1, t })); localStorage.removeItem('gds-gravita3d'); localStorage.removeItem('gds-gravita-sigillo'); }, LIV[0].id);
+      await page.goto(URL + '#' + LIV[0].id); await page.waitForFunction(() => window.gravita3d);
+      for (const az of SOL.risolvi(LIV[0], false).percorso) { await page.evaluate(a => window.gravita3d.agisci(a), az); await attendi(); }
+      await page.waitForSelector('#fine:not([hidden])', { timeout: 4000 }).catch(() => {});
+      v(tag + 'ultimo livello 3D col minimo, tutti gli altri al minimo: «Dark matter!»', await page.evaluate(() => document.getElementById('fineTitolo').textContent === 'Dark matter!' && /dark matter/.test(document.getElementById('fineTesto').textContent)), await page.$eval('#fineTitolo', e => e.textContent));
+      await page.click('#avanti'); await page.waitForSelector('li[data-gravita] a.dm', { timeout: 6000 }).catch(() => {});
+      v(tag + 'la home mostra la dark matter di Gravità', await page.evaluate(() => !!document.querySelector('li[data-gravita] a.dm canvas.dm-gl')));
+      await page.evaluate(() => localStorage.removeItem('gds-gravita-storico'));
+    }
 
     v(tag + 'errori pagina', err.length === 0, err.join(' | '));
     await ctx.close();

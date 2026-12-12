@@ -376,4 +376,31 @@ function vincenti(def, k) {
   bene('indizio: minimo dall\'inizio = solver dei livelli; ' + stati + ' stati a caso (' + morti + ' senza uscita) uguali alla ricerca di riferimento, percorso che vince');
 }
 
+/* ---------- minimi.js (dark matter): aggiornato, uguale al calcolo fresco, e GRPROG.perfetto ---------- */
+{
+  const M = require('../strumenti/gravita-minimi.js');
+  const fresco = M.testo(M.calcola());
+  assert.strictEqual(fs.readFileSync(__dirname + '/../giochi/gravita/minimi.js', 'utf8'), fresco, 'giochi/gravita/minimi.js non è aggiornato: node strumenti/gravita-minimi.js');
+  const tutti = M.calcola(), n = Object.keys(tutti).length;
+  const s2 = {}; eval(fs.readFileSync(__dirname + '/../giochi/gravita3d/livelli3d.js', 'utf8').replace(/self\./g, 's2.'));
+  assert.strictEqual(n, LIVELLI.length + s2.GRAVITA3D_LIVELLI.length, 'un minimo per ogni livello, piano e 3D');
+  // GRPROG.perfetto con un localStorage finto
+  const mem = {}; global.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+  const P = {}; (function (self) { eval(fs.readFileSync(__dirname + '/../giochi/gravita/progressi.js', 'utf8')); })(P);
+  const L3 = s2.GRAVITA3D_LIVELLI, MIN = tutti, tutto = [...LIVELLI, ...L3];
+  const scrivi = fx => { const t = {}; for (const d of tutto) { const m = fx(d); if (m != null) t[d.id] = { m, f: P.GRPROG.firma(d) }; } mem[P.GRPROG.K] = JSON.stringify({ v: 1, t }); };
+  scrivi(d => MIN[d.id].m);
+  assert.ok(P.GRPROG.completo(LIVELLI, L3) && P.GRPROG.perfetto(MIN, LIVELLI, L3), 'tutti al minimo: dark matter');
+  scrivi(d => d.id === 'mondo-01' ? MIN[d.id].m + 1 : MIN[d.id].m);
+  assert.ok(P.GRPROG.completo(LIVELLI, L3) && !P.GRPROG.perfetto(MIN, LIVELLI, L3), 'uno sopra il minimo: solo diamante');
+  scrivi(d => d.id === 'mondo-01' ? null : MIN[d.id].m);
+  assert.ok(!P.GRPROG.perfetto(MIN, LIVELLI, L3), 'uno mancante: niente');
+  scrivi(d => MIN[d.id].m);
+  const vecchio = JSON.parse(JSON.stringify(MIN)); vecchio['mondo-03'].f = 'xxxx';
+  assert.ok(!P.GRPROG.perfetto(vecchio, LIVELLI, L3), 'firma del minimo diversa (livello cambiato): niente dark matter');
+  delete vecchio['mondo-03'];
+  assert.ok(!P.GRPROG.perfetto(vecchio, LIVELLI, L3) && !P.GRPROG.perfetto(undefined, LIVELLI, L3) && !P.GRPROG.perfetto({}, LIVELLI, L3), 'minimo mancante: niente dark matter');
+  bene('minimi.js uguale al calcolo fresco (' + n + ' livelli); GRPROG.perfetto: minimo, sopra, mancante, firma cambiata');
+}
+
 console.log('\n' + ok + ' gruppi di prove ok');

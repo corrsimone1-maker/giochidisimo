@@ -99,7 +99,7 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
    MENTAL: bordino leggero (carta Giochi e rettangolo) finché la sfida di oggi non è stata aperta.
    Traccia: bordo oro quando sono risolte tutte le tavole normali; «dark matter» con dettagli dorati
    (senza descrizione) quando ci sono anche tutte le stelle e il Segreto.
-   GRAVITÀ: rettangolo di diamante quando sono risolti tutti i livelli. Vedi CLAUDE.md. */
+   GRAVITÀ: rettangolo di diamante quando sono risolti tutti i livelli, dark matter (come Traccia) se tutti col minimo di rotazioni. Vedi CLAUDE.md. */
 .game{position:relative}
 .pcard.nuovo{box-shadow:0 0 0 1.5px rgba(61,220,160,.72),0 1px 0 rgba(255,255,255,.6) inset,0 18px 34px rgba(0,0,0,.42)}
 .game.nuovo{border-color:rgba(61,220,160,.5)}
@@ -160,7 +160,7 @@ ul.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
     <p class="hint" id="installHint" hidden>Per averla come app: in Safari tocca Condividi e poi «Aggiungi alla schermata Home».</p>
     <div class="sharerow">
       <button class="share wipe" id="wipeBtn" aria-label="Cancella nomi, squadre, impostazioni e partite di tutti i giochi (tieni premuto)"><span class="fill"></span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.2 2.8v3.4h3.4"/></svg><span class="lbl">Pulisci tutto</span></button>
-      <span class="ver" aria-hidden="true">v64</span>
+      <span class="ver" aria-hidden="true">v65</span>
       <button class="share" id="shareBtn" aria-label="Condividi il link dell’app"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12.5V2.5M6.5 6 10 2.5 13.5 6"/><path d="M6.5 9H5a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 15 9h-1.5"/></svg>Condividi</button>
     </div>
   </section>
@@ -294,7 +294,7 @@ const FIORITURA = c => `<svg class="${c}" viewBox="0 0 36 10" aria-hidden="true"
 const SUGGERIMENTO_DM = 'Tutti i livelli fatti! Prova a completare tutte le stelle e i livelli segreti per ottenere la dark matter.';
 /* GRAVITÀ: diamante quando tutti i livelli (piano e 3D) hanno un record. Anche qui si mostra subito l'ultimo risultato
    salvato e poi si ricontrolla coi livelli di adesso. */
-let grDiamante = (() => { const s = leggiJSON(K_GR_SIGILLO); return !!(s && s.d === 1); })();
+let grLiv = (() => { const s = leggiJSON(K_GR_SIGILLO); return s && s.d === 1 ? (s.dm === 1 ? 2 : 1) : 0; })();   // 0 niente, 1 diamante, 2 dark matter
 /* Le facce del diamante: una griglia di punti un po' spostati, due triangoli per maglia. Sempre uguale (niente caso vero). */
 function facce() {
   const W = 360, H = 104, nx = 9, ny = 3, col = ['#F2FCFF', '#D8F3FF', '#B6E6FB', '#93D6F2', '#CFCBFF', '#E9E3FF', '#FFFFFF', '#A9DFF8', '#BDEFF0'];
@@ -313,12 +313,12 @@ function facce() {
 const STELLINA = (x, y, t) => `<svg class="scintilla" style="left:${x}%;top:${y}%;animation-delay:${t}s" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0 7.2 4.8 12 6 7.2 7.2 6 12 4.8 7.2 0 6 4.8 4.8Z" fill="currentColor"/></svg>`;
 function htmlGioco(g) {
   const stile = `--c:${esc(g.colore || '')}${g.filo ? ';--f:' + esc(g.filo) : ''}`;
-  if (g.link === LINK_GRAVITA && grDiamante) {
+  if (g.link === LINK_GRAVITA && grLiv === 1) {
     return `<a class="game diam" href="${esc(g.link)}" style="${stile}" aria-label="${esc(g.nome)}: completato al cento per cento">
       ${facce()}${STELLINA(9, 22, 0)}${STELLINA(63, 20, 1.1)}${STELLINA(86, 74, 2.1)}${STELLINA(41, 82, .6)}${STELLINA(77, 38, 2.7)}
       <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="comp">${FIORITURA('sx')}<span>Completato al 100%</span>${FIORITURA('dx')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
   }
-  if (g.link === LINK_TRACCIA && livTraccia === 2) {
+  if ((g.link === LINK_TRACCIA && livTraccia === 2) || (g.link === LINK_GRAVITA && grLiv === 2)) {
     return `<a class="game dm" href="${esc(g.link)}" style="${stile}" aria-label="${esc(g.nome)}: completato al cento per cento">
       <canvas class="dm-gl" aria-hidden="true"></canvas>${[1, 2, 3, 4].map(k => ORNAMENTO_ANGOLO.replace('a#', 'a' + k)).join('')}
       <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="comp">${FIORITURA('sx')}<span>Completato al 100%</span>${FIORITURA('dx')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
@@ -328,15 +328,16 @@ function htmlGioco(g) {
   return `<a class="game${oro}" href="${esc(g.link)}" style="${stile}"${mental}>
       <span class="spine"></span><span class="tx"><span class="gn">${esc(g.nome)}</span><span class="gd">${esc(oro ? SUGGERIMENTO_DM : g.descrizione || '')}</span></span><span class="go" aria-hidden="true">›</span></a>`;
 }
-/* Avvia la dark matter nei canvas presenti (ce n'è al massimo uno); quello vecchio si ferma. Se non parte, resta il fondo CSS. */
-let dmAttivo = null;
+/* Avvia la dark matter nei canvas presenti (Traccia e GRAVITÀ, al massimo due); quelli vecchi si fermano. Se non parte, resta il fondo CSS. */
+let dmAttivi = [];
 async function dmAvvia() {
-  if (dmAttivo) { dmAttivo.stop(); dmAttivo = null; }
-  const cv = document.querySelector('canvas.dm-gl');
-  if (!cv) return;
+  dmAttivi.forEach(d => d.stop()); dmAttivi = [];
+  const cvs = [...document.querySelectorAll('canvas.dm-gl')];
+  if (!cvs.length) return;
   try {
     if (!self.DARKMATTER) await caricaScript(LINK_TRACCIA + 'darkmatter.js');
-    if (cv.isConnected) dmAttivo = self.DARKMATTER.avvia(cv);
+    dmAttivi.forEach(d => d.stop()); dmAttivi = [];   // se nel frattempo è partita un'altra chiamata
+    cvs.forEach(cv => { if (cv.isConnected) dmAttivi.push(self.DARKMATTER.avvia(cv)); });
   } catch (e) {}
 }
 const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -373,20 +374,25 @@ let grInCorso = null;
 function aggiornaGravita() {
   if (grInCorso) return grInCorso;
   const p = grInCorso = (async () => {
-    let d = false;
+    let d = false, dm = false;
     try {
       if (localStorage.getItem(K_GR_STORICO)) {
         if (!self.GRPROG) await caricaScript(LINK_GRAVITA + 'progressi.js');
         if (!self.GRAVITA_LIVELLI) await caricaScript(LINK_GRAVITA + 'livelli.js');
         if (!self.GRAVITA3D_LIVELLI) await caricaScript('giochi/gravita3d/livelli3d.js');
         d = self.GRPROG.completo(self.GRAVITA_LIVELLI, self.GRAVITA3D_LIVELLI);
+        if (d) {   // i minimi si caricano solo a diamante ottenuto: sono la prova per la dark matter
+          if (!self.GRAVITA_MINIMI) await caricaScript(LINK_GRAVITA + 'minimi.js');
+          dm = self.GRPROG.perfetto(self.GRAVITA_MINIMI, self.GRAVITA_LIVELLI, self.GRAVITA3D_LIVELLI);
+        }
       }
-      if (d) localStorage.setItem(K_GR_SIGILLO, '{"d":1}'); else localStorage.removeItem(K_GR_SIGILLO);
+      if (d) localStorage.setItem(K_GR_SIGILLO, dm ? '{"d":1,"dm":1}' : '{"d":1}'); else localStorage.removeItem(K_GR_SIGILLO);
     } catch (e) { return; }   // senza rete e senza copia: resta quello che si vede
-    if (d !== grDiamante) {
-      grDiamante = d;
+    const l = d ? (dm ? 2 : 1) : 0;
+    if (l !== grLiv) {
+      grLiv = l;
       const g = G.giochi.find(x => x.link === LINK_GRAVITA), li = document.querySelector('li[data-gravita]');
-      if (g && li) li.innerHTML = htmlGioco(g);
+      if (g && li) { li.innerHTML = htmlGioco(g); dmAvvia(); }
     }
   })();
   p.finally(() => { if (grInCorso === p) grInCorso = null; });

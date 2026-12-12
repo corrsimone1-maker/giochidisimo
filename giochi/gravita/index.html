@@ -233,6 +233,7 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:34px;letter-spa
 <script src="progressi.js"></script>
 <script src="motore.js"></script>
 <script src="solver.js"></script>
+<script src="minimi.js"></script>
 <script src="livelli.js"></script>
 <script src="../gravita3d/livelli3d.js"></script>
 <script src="../gravita3d/motore3d.js"></script>
@@ -262,8 +263,8 @@ const record = def => GRPROG.record(def);
 const minimiCache = new Map();
 function minimoDi(def, tre) {
   if (!minimiCache.has(def.id)) {
-    let m = null;
-    try {
+    let m = GRPROG.minimoValido(self.GRAVITA_MINIMI, def);   // già calcolato (minimi.js) e ancora valido per questo livello
+    if (m == null) try {
       if (tre) { const L = GR3.carica(def), a = GRSOL3.aiuto(L, GR3.iniziale(L)); m = a ? a.minimo : null; }
       else { const { L, S } = GR.carica(def), a = GRSOL.aiuto(L, GR.assesta(L, S).S); m = a ? a.minimo : null; }
     } catch (e) { m = null; }
@@ -324,8 +325,8 @@ function disegnaHub() {
     $(id).setAttribute('aria-selected', su);
     $(id).querySelector('small').textContent = l.filter(d => record(d) != null).length + '/' + l.length;
   });
-  const cento = $('cento'), tutto = GRPROG.completo(LIV, LIV3);
-  cento.hidden = !tutto; cento.innerHTML = tutto ? GRPROG.GEMMA + 'Completato al 100%' : '';
+  const cento = $('cento'), tutto = GRPROG.completo(LIV, LIV3), dm = GRPROG.perfetto(self.GRAVITA_MINIMI, LIV, LIV3);
+  cento.hidden = !tutto; cento.innerHTML = tutto ? GRPROG.GEMMA + (dm ? 'Dark matter: tutto al minimo' : 'Completato al 100%') : '';
   (tre ? CAP3 : CAP).forEach(c => {
     const h = document.createElement('div'); h.className = 'cap';
     h.innerHTML = '<b>' + c.sigla + '</b><h2>' + c.nome + '</h2><span>' + (c.idea || '') + '</span>';
@@ -617,19 +618,21 @@ function ricomincia() {
 let dopo = null;
 function fine(nuovo) {
   const n = G.S.r, bud = G.def.rotazioni;
-  const prima = GRPROG.completo(LIV, LIV3);
+  const prima = GRPROG.completo(LIV, LIV3), primaDm = GRPROG.perfetto(self.GRAVITA_MINIMI, LIV, LIV3);
   const migliore = nuovo ? GRPROG.salva(G.def, n) : false;
   const rec = record(G.def);
   const diamante = !prima && GRPROG.completo(LIV, LIV3);          // era l'ultimo che mancava
+  const dark = !primaDm && GRPROG.perfetto(self.GRAVITA_MINIMI, LIV, LIV3);   // ora tutti i livelli sono al minimo
   let testo = 'In <b>' + n + '</b> ' + (n === 1 ? 'rotazione' : 'rotazioni') + ' su ' + bud + '.' + (migliore && rec === n && n < bud ? '<br>Nuovo record!' : (rec != null && rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : ''));
   const min = minimoDi(G.def, false);
   if (min != null) testo += n <= min ? '<br>Perfetto: meglio di così non si può.' : '<br>Si può fare con meno rotazioni.';
-  if (diamante) testo += '<br>Hai risolto tutti i ' + (LIV.length + LIV3.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
+  if (dark) testo += '<br>Hai risolto tutti i ' + (LIV.length + LIV3.length) + ' livelli col minimo di rotazioni: ora Gravità è dark matter nella pagina dei giochi.';
+  else if (diamante) testo += '<br>Hai risolto tutti i ' + (LIV.length + LIV3.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
   $('fineTesto').innerHTML = testo;
-  $('fineTitolo').textContent = diamante ? 'Diamante!' : 'Risolto';
-  $('fineGemma').innerHTML = diamante ? GRPROG.GEMMA : '';
+  $('fineTitolo').textContent = dark ? 'Dark matter!' : diamante ? 'Diamante!' : 'Risolto';
+  $('fineGemma').innerHTML = dark || diamante ? GRPROG.GEMMA : '';
   const j = G.i + 1 < LIV.length ? G.i + 1 : GRPROG.prossimo(LIV, G.i), k = j < 0 ? GRPROG.prossimo(LIV3, -1) : -1;
-  dopo = diamante ? { vai: '../../#giochi', testo: 'Vai a vederlo' }
+  dopo = dark || diamante ? { vai: '../../#giochi', testo: 'Vai a vederlo' }
     : j >= 0 ? { vai: '#' + LIV[j].id, testo: j === G.i + 1 ? 'Livello successivo' : 'Vai al livello ' + (j + 1) }
     : k >= 0 ? { vai: '../gravita3d/#' + LIV3[k].id, testo: 'Passa al 3D' } : null;
   $('avanti').hidden = !dopo; if (dopo) $('avanti').textContent = dopo.testo;

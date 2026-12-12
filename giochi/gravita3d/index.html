@@ -141,6 +141,7 @@ a.btn{text-decoration:none;text-align:center}
 
 <script src="../gravita/progressi.js"></script>
 <script src="../gravita/livelli.js"></script>
+<script src="../gravita/minimi.js"></script>
 <script src="motore3d.js"></script>
 <script src="solver3d.js"></script>
 <script src="livelli3d.js"></script>
@@ -427,20 +428,22 @@ void main(){
   }
   function vittoria() {
     fineLivello = true; V.vinta = ora();
-    const LIV2 = self.GRAVITA_LIVELLI, prima = GRPROG.completo(LIV2, LIV);
+    const LIV2 = self.GRAVITA_LIVELLI, prima = GRPROG.completo(LIV2, LIV), primaDm = GRPROG.perfetto(self.GRAVITA_MINIMI, LIV2, LIV);
     const n = GR3.usate(P), def = LIV[liv], migliore = GRPROG.salva(def, n), rec = GRPROG.record(def);
     const diamante = !prima && GRPROG.completo(LIV2, LIV);          // era l'ultimo che mancava
+    const dark = !primaDm && GRPROG.perfetto(self.GRAVITA_MINIMI, LIV2, LIV);   // ora tutti i livelli sono al minimo
     salvaUi();
     const mio = P;
     setTimeout(() => {
       if (P !== mio || !fineLivello) return;
       const a0 = GRSOL3.aiuto(Lv, GR3.iniziale(Lv)), min = a0 ? a0.minimo : null;
       $('fineTesto').innerHTML = 'Rotazioni usate: <b>' + n + '</b> su ' + P.budget + '.' + (migliore && n < P.budget ? '<br>Nuovo record!' : rec < n ? '<br>Il tuo record è <b>' + rec + '</b>.' : '') + (P.morti ? '<br>Cadute: <b>' + P.morti + '</b>.' : '<br>Senza cadute!') + (min == null ? '' : n <= min ? '<br>Perfetto: meglio di così non si può.' : '<br>Si può fare con meno rotazioni.');
-      if (diamante) $('fineTesto').innerHTML += '<br>Hai risolto tutti i ' + (LIV2.length + LIV.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
-      $('fineTitolo').textContent = diamante ? 'Diamante!' : 'Risolto';
-      $('fineGemma').innerHTML = diamante ? GRPROG.GEMMA : '';
+      if (dark) $('fineTesto').innerHTML += '<br>Hai risolto tutti i ' + (LIV2.length + LIV.length) + ' livelli col minimo di rotazioni: ora Gravità è dark matter nella pagina dei giochi.';
+      else if (diamante) $('fineTesto').innerHTML += '<br>Hai risolto tutti i ' + (LIV2.length + LIV.length) + ' livelli, nel piano e in 3D: ora Gravità è di diamante nella pagina dei giochi.';
+      $('fineTitolo').textContent = dark ? 'Dark matter!' : diamante ? 'Diamante!' : 'Risolto';
+      $('fineGemma').innerHTML = dark || diamante ? GRPROG.GEMMA : '';
       const j = liv + 1 < LIV.length ? liv + 1 : GRPROG.prossimo(LIV, liv), k = j < 0 ? GRPROG.prossimo(LIV2, -1) : -1;
-      dopo = diamante ? { vai: '../../#giochi', testo: 'Vai a vederlo' }
+      dopo = dark || diamante ? { vai: '../../#giochi', testo: 'Vai a vederlo' }
         : j >= 0 ? { vai: '#' + LIV[j].id, testo: j === liv + 1 ? 'Livello successivo' : 'Vai al livello ' + (j + 1) }
         : k >= 0 ? { vai: '../gravita/#' + LIV2[k].id, testo: 'Passa al piano' } : null;
       $('avanti').hidden = !dopo; if (dopo) $('avanti').textContent = dopo.testo;

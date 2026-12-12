@@ -43,7 +43,8 @@ a ogni modifica pubblicata** (nello stesso commit; è partito dal numero dei com
 | `giochi/lupus/ruoli.js` | **Ruoli di Lupus**. |
 | `strumenti/traccia-soluzioni/` | Schermate con le soluzioni di tutte le tavole di Traccia (una scheda per area) e `soluzioni.json`. Servono solo a Simo, l'app non le usa. Se una tavola cambia, rifarle. |
 | `giochi/traccia/progressi.js` | Calcola, dai progressi salvati e dalle tavole di adesso, se Traccia è «completato» (0 niente, 1 oro, 2 dark matter). Lo usa solo la home per il rettangolo di Traccia (vedi «Avvisi sulla home»). |
-| `giochi/traccia/darkmatter.js` | Lo shader WebGL2 della dark matter del rettangolo di Traccia sulla home (`DARKMATTER.avvia(canvas)`); la home lo carica solo quando Traccia è completato al 100% (vedi «Avvisi sulla home»). |
+| `giochi/traccia/darkmatter.js` | Lo shader WebGL2 della dark matter dei rettangoli di Traccia e di GRAVITÀ sulla home (`DARKMATTER.avvia(canvas)`); la home lo carica solo quando serve (vedi «Avvisi sulla home»). |
+| `giochi/gravita/minimi.js`, `strumenti/gravita-minimi.js` | Minimo di rotazioni di ogni livello di GRAVITÀ (piano e 3D), per la dark matter; il file si scrive con lo strumento (vedi «Avvisi sulla home»). |
 | `giochi/mental/sfide/`, `strumenti/mental.js` e `strumenti/mental-enigmi.js` | **Sfide di MENTAL**, un file per mese, lo strumento che ne prepara di nuove e il catalogo degli enigmi scritti a mano (vedi la sezione MENTAL). |
 | `comune/lib/` | **Librerie esterne copiate nella repo** (`mqtt.min.js` per poker e stanze di Claude Machine, `qrcode.js` per il QR del tavolo), con versione, licenza e impronta nel `LEGGIMI.md`. |
 | `icone/icona.svg` | **Icona dell'app** (asso di cuori con la S, pedone, piramide a tre livelli sospesi, dado, stelle). I PNG si rigenerano con `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node icone/genera.js`; se cambi l'icona, alza anche il `?v=` nei link `icone/…` delle pagine e del manifest. |
@@ -245,7 +246,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-mental-partite` (tavole a metà di MENTAL, per data, e allenamenti `data|prova`), `gds-mental-storico` (l'esito ufficiale di ogni giorno giocato, con le consegne sbagliate: è «Le mie sfide»);
   - `gds-mental-visto` (il giorno di Roma in cui è stata aperta la sfida di MENTAL, la scrive la pagina di MENTAL e la legge la home per il bordino; sta solo lì, non in `dati`);
   - `gds-traccia` (dove eri rimasto: `area`, `idx` per area), `gds-traccia-storico` (`{ v: 1, t: { idTavola: ['RRUL…'] }, logo }`: le soluzioni trovate come direzioni, cioè i progressi e le stelle);
-  - `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di rotazioni e firma della mappa), `gds-gravita-sigillo` (`{ d: 1 }`: la home l'ha visto completo, si può cancellare senza danni);
+  - `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di rotazioni e firma della mappa), `gds-gravita-sigillo` (`{ d: 1 }` diamante, `{ d: 1, dm: 1 }` dark matter: la home l'ha visto, si può cancellare senza danni);
   - `gds-traccia-sigillo` (`{ h, l }`: ultimo livello di «completato» calcolato dalla home, `l` = 0/1/2, e l'impronta `h` di storico e tavole con cui è stato calcolato; serve a non far lampeggiare il rettangolo, si può cancellare senza danni);
   - `giochidisimo:7wonders` e `giochidisimo:7wonders:storico`;
   - poker, con il vecchio prefisso `fiches:` (vedi la sezione Poker);
@@ -290,6 +291,15 @@ Chiesti da Simo il 2/12/2026, per vedere a colpo d'occhio cosa c'è da fare. Tut
   iridato, un riflesso che passa, qualche scintilla (ferme con «movimento ridotto»), nome blu notte e «Completato al 100%» al posto
   della descrizione. La home carica `progressi.js` e i due file dei livelli solo se c'è `gds-gravita-storico`; **se si aggiungono
   livelli il diamante sparisce da solo** finché non si risolvono. Si prova nelle due `prove/gravita*.pagina.test.js`.
+- **GRAVITÀ al minimo → dark matter** (chiesta da Simo il 12/12/2026, al posto dell'idea delle stelle): se **tutti** i 39 livelli
+  hanno il record uguale al **minimo di rotazioni** (`GRPROG.perfetto`), il rettangolo diventa **dark matter**, identico a quello di
+  Traccia (`.game.dm`, canvas `dm-gl`, angoli e «Completato al 100%»; `dmAvvia()` avvia un'istanza per canvas, quindi anche due
+  insieme). Il minimo viene da `giochi/gravita/minimi.js` (`self.GRAVITA_MINIMI = { id: { m, f } }`, `f` = firma del livello),
+  **scritto da `node strumenti/gravita-minimi.js`** col solver e controllato da `prove/gravita.test.js` (deve essere uguale al calcolo
+  fresco). **Se cambi o aggiungi un livello rilancia lo strumento**: una voce mancante o con firma diversa vuol dire «niente dark
+  matter» (mai il contrario), e la prova si ferma finché il file non è aggiornato. La home carica `minimi.js` solo a diamante ottenuto;
+  il sigillo diventa `{ d: 1, dm: 1 }`. A fine livello l'ultimo che completa la dark matter dà «Dark matter!»; nell'elenco di GRAVITÀ
+  la riga sotto il titolo dice «Dark matter: tutto al minimo».
 - **Prove:** `node prove/traccia.progressi.test.js` (livelli 0/1/2 con le soluzioni di tutte le 83 tavole, soluzioni doppie o
   sbagliate, livelli aggiunti, tavola modificata); nel browser serve l'orologio spostato in un giorno dentro `MENTAL_INDICE`
   (`page.clock.setFixedTime`) e `localStorage` di Traccia pieno, poi si guardano le classi `nuovo`, `oro`, `dm` e gli screenshot.
@@ -570,7 +580,7 @@ mine; font Bricolage Grotesque e Figtree.
 Gioco da soli (dossier di Simo), rifatto il 7/12/2026 perché la versione a gradino era «troppo facile: puoi andare ovunque». Ora la
 stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocchi mobili; monete, punte e muri sono fissi nella stanza.
 **Uscito dalla beta l'11/12/2026** (v62, chiesto da Simo). Chi risolve **tutti** i livelli, piani e 3D, ha il **diamante** (vedi
-«Avvisi sulla home»). La **dark matter** non c'è ancora: servono prima le stelle, «ci penseremo dopo» (Simo): non aggiungerla da soli.
+«Avvisi sulla home»). La **dark matter** (12/12/2026, Simo) la ha chi li finisce **tutti col numero minimo di rotazioni**: niente stelle (vedi «Avvisi sulla home»).
 - **Regole:** si cammina di una cella a destra/sinistra **dello schermo** (gratis, senza limite); si **ruota il mondo** di 90° in senso
   orario o antiorario (costa: ogni livello ha un budget `rotazioni`, oltre il quale la rotazione è rifiutata). Dopo ogni azione tutto
   ciò che è mobile cade nella gravità. Fuori dalla griglia c'è il **vuoto**: cadendoci (o toccando una punta) si muore e lo stato
@@ -599,7 +609,7 @@ stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocc
   camminata di fila. **Ricomincia** chiede due tocchi solo con almeno 6 azioni. Record = meno rotazioni, valido finché la mappa
   (con gravità e budget) non cambia (`firma`).
 - **Dati:** `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (record 2D e 3D, resta sempre) e
-  `gds-gravita-sigillo` (`{ d: 1 }`: la home l'ha già visto completo, per non far lampeggiare il rettangolo). In `giochi.js` il campo `anche: ['giochi/gravita3d/']` dice a `pulizia.js` che quella pagina è lo stesso gioco.
+  `gds-gravita-sigillo` (`{ d: 1 }` o `{ d: 1, dm: 1 }`: la home l'ha già visto completo, per non far lampeggiare il rettangolo). In `giochi.js` il campo `anche: ['giochi/gravita3d/']` dice a `pulizia.js` che quella pagina è lo stesso gioco.
 - **3D** → `giochi/gravita3d/` (`motore3d.js`, `livelli3d.js`, WebGL2 scritto a mano, in `extra` di GRAVITÀ): mondo di voxel con sei
   direzioni di gravità, budget e **vuoto** fuori dal cubo. 13 livelli in tre capitoli (`GRAVITA3D_CAPITOLI`), da 3³ con 2 rotazioni a
   5³ con 8; l'indirizzo è `#idLivello`, l'elenco sta in `../gravita/#3d`. Comandi: **telecamera sempre libera** trascinando sopra il
@@ -620,8 +630,8 @@ stanza non cambia: **si ruota il mondo** e la gravità porta personaggio e blocc
 - **Perfetto** (12/12/2026, scelto da Claude): se il record di un livello è già il **minimo** di rotazioni (calcolato dal solver dallo stato
   iniziale, mai mostrato) la carta nell'elenco ha il bordo e la spunta in oro (`.liv.perfetto`, calcolata dopo il disegno, una carta alla volta; la
   pagina dell'elenco carica `motore3d.js` e `solver3d.js` per i minimi del 3D). A fine livello: «Perfetto: meglio di così non si può.» oppure
-  «Si può fare con meno rotazioni.» (senza dire quante). Non c'entra con le stelle né con la dark matter, che restano da fare.
-- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D; stelle (e poi la dark matter).
+  «Si può fare con meno rotazioni.» (senza dire quante). Il minimo è lo stesso della dark matter (`giochi/gravita/minimi.js` se è ancora valido, altrimenti il solver).
+- **Idee non fatte:** inclinare il telefono (DeviceOrientation) per ruotare; meccaniche più strane nel 3D; le stelle non servono più (la dark matter è legata al minimo di rotazioni).
 - **Prove:** `node prove/gravita.test.js`, `node prove/gravita3d.test.js` (motore contro riferimento, solver contro enumerazione,
   tutti i livelli); nel browser `prove/gravita.pagina.test.js` e `prove/gravita3d.pagina.test.js` (servono `python3 -m http.server 8765`;
   risolvono tutti i livelli con tocchi veri; `SCATTI=cartella` salva gli screenshot).

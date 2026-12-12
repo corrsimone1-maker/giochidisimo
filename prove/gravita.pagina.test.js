@@ -272,6 +272,33 @@ const URL = 'http://localhost:8765/giochi/gravita/index.html';
     if (SCATTI && !ridotto) { await page.$eval('li[data-gravita]', e => e.scrollIntoView({ block: 'center' })); await foto('12-home-diamante'); }
     await page.goto(URL); await page.waitForSelector('.liv');
     v(tag + 'nell’elenco di Gravità c’è «Completato al 100%»', await page.$eval('#cento', e => !e.hidden && /100%/.test(e.textContent)));
+    v(tag + 'diamante ma non tutti al minimo: nell’elenco niente dark matter', await page.$eval('#cento', e => !/Dark matter/.test(e.textContent)));
+    /* ---- dark matter: tutti i livelli al minimo; l'ultimo mancante si risolve col minimo ---- */
+    await page.evaluate(() => {
+      const t = {}; for (const d of [...GRAVITA_LIVELLI, ...GRAVITA3D_LIVELLI]) if (d.id !== 'mondo-01') t[d.id] = { m: GRAVITA_MINIMI[d.id].m, f: GRPROG.firma(d) };
+      localStorage.setItem('gds-gravita-storico', JSON.stringify({ v: 1, t })); localStorage.removeItem('gds-gravita'); localStorage.removeItem('gds-gravita-sigillo');
+    });
+    await page.goto(URL + '#mondo-01'); await page.waitForSelector('#gioco:not([hidden]) svg'); await page.waitForTimeout(ridotto ? 60 : 350);
+    for (const a of risolvi(LIV[0]).percorso) { await libera(); await page.keyboard.press({ 'm:+': 'ArrowRight', 'm:-': 'ArrowLeft', 'r:+': 'e', 'r:-': 'q' }[a]); }
+    await page.waitForSelector('#fine:not([hidden])', { timeout: 6000 }).catch(() => {});
+    v(tag + 'ultimo livello col minimo e tutti gli altri al minimo: «Dark matter!»', (await page.$eval('#fineTitolo', e => e.textContent === 'Dark matter!')) && /dark matter/.test(await page.$eval('#fineTesto', e => e.textContent)));
+    await page.tap('#avanti'); await page.waitForSelector('li[data-gravita] a.dm', { timeout: 6000 }).catch(() => {});
+    v(tag + 'home: rettangolo di dark matter con il suo canvas e senza scintille', (await home()) === 'game dm' && (await page.$$('li[data-gravita] a canvas.dm-gl')).length === 1 && (await page.$$('li[data-gravita] a .scintilla')).length === 0, await home());
+    await page.waitForTimeout(400);
+    if (SCATTI && !ridotto) { await page.$eval('li[data-gravita]', e => e.scrollIntoView({ block: 'center' })); await foto('13-home-dark-matter'); }
+    await page.goto(URL); await page.waitForSelector('.liv');
+    v(tag + 'nell’elenco di Gravità c’è «Dark matter: tutto al minimo»', await page.$eval('#cento', e => !e.hidden && /Dark matter/.test(e.textContent)));
+    // un livello solo con una rotazione in più del minimo: torna il diamante
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); s.t['mondo-01'].m += 1; localStorage.setItem('gds-gravita-storico', JSON.stringify(s)); });
+    await page.goto('http://localhost:8765/#giochi'); await page.waitForSelector('li[data-gravita]'); await page.waitForTimeout(600);
+    v(tag + 'un livello sopra il minimo: torna il diamante', (await home()) === 'game diam', await home());
+    // un minimo non più valido (livello cambiato): niente dark matter, anche con record = vecchio minimo
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('gds-gravita-storico')); s.t['mondo-01'].m -= 1; localStorage.setItem('gds-gravita-storico', JSON.stringify(s)); });
+    await page.route('**/giochi/gravita/minimi.js', r => r.fulfill({ contentType: 'text/javascript', body: 'self.GRAVITA_MINIMI = {};' }));
+    await page.goto('http://localhost:8765/#giochi'); await page.waitForSelector('li[data-gravita]'); await page.waitForTimeout(600);
+    v(tag + 'senza minimi validi (livello cambiato): diamante, mai dark matter', (await home()) === 'game diam', await home());
+    await page.unroute('**/giochi/gravita/minimi.js');
+    await page.goto(URL); await page.waitForSelector('.liv');
     await page.tap('#reset'); await page.tap('#reset'); await page.waitForTimeout(200);
     await page.goto('http://localhost:8765/#giochi'); await page.waitForSelector('li[data-gravita]'); await page.waitForTimeout(500);
     v(tag + 'dopo Reset il diamante non c’è più', (await home()) === 'game', await home());
