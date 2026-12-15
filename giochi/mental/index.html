@@ -1384,7 +1384,24 @@ $('gRegole').onclick = () => {
   ]);
 };
 $('gEsci').onclick = indietro;
-window.addEventListener('resize', () => { if (corrente === 'sGioco') disegnaGioco(); });
+/* Su Android la tastiera accorcia la finestra e scatta `resize`: se in quel momento si ridisegnasse la tavola, il campo
+   di testo verrebbe ricreato, perderebbe il fuoco e la tastiera si richiuderebbe subito. Finché si sta scrivendo si
+   aspetta; si ridisegna quando il campo perde il fuoco (e solo se la finestra è davvero cambiata). */
+let ridisegnaDopo = false;
+const inScrittura = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && $('tav').contains(a); };
+window.addEventListener('resize', () => {
+  if (corrente !== 'sGioco') return;
+  if (inScrittura()) { ridisegnaDopo = true; return; }
+  ridisegnaDopo = false; disegnaGioco();
+});
+document.addEventListener('focusout', () => {
+  if (!ridisegnaDopo) return;
+  setTimeout(() => {                                   // si aspetta: passando al campo dopo il fuoco torna subito
+    if (!ridisegnaDopo || inScrittura()) return;
+    ridisegnaDopo = false;
+    if (corrente === 'sGioco') disegnaGioco();
+  }, 350);
+});
 
 /* =====================================================================
    ESITO

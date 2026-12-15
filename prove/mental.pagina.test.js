@@ -220,6 +220,14 @@ const bene = m => console.log('ok  ', m);
   // enigma con una parola: maiuscole, accenti e articolo non contano
   await apri(giorni.forme.parola);
   const rp = await quasi(() => String(G.E.statoRisolto(G.s.p).v));
+  // tastiera di Android: aprendosi accorcia la finestra (resize); il campo non deve essere ricreato né perdere il fuoco
+  await b.tap('#rIn'); await b.evaluate(() => { window.__campo = document.querySelector('#rIn'); });
+  await b.setViewportSize({ width: 390, height: 480 }); await b.waitForTimeout(500);
+  assert.ok(await b.evaluate(() => window.__campo.isConnected && document.activeElement === window.__campo), 'con la tastiera aperta il campo resta a fuoco');
+  await b.keyboard.type('abc'); assert.equal(await b.inputValue('#rIn'), 'abc');
+  await b.setViewportSize({ width: 390, height: 844 }); await b.waitForTimeout(500);
+  assert.equal(await b.inputValue('#rIn'), 'abc', 'chiudendo la tastiera il testo resta');
+  await b.fill('#rIn', '');
   await b.fill('#rIn', 'una cosa sbagliata'); await b.tap('#sConsegna'); await sbagliata('enigma parola');
   await b.fill('#rIn', '  ' + rp.toUpperCase() + ' '); await shot(b, 'enigma-parola');
   await b.tap('#sConsegna'); await esito('enigma parola');
