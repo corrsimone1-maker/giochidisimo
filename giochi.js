@@ -32,7 +32,7 @@
    ===================================================================== */
 self.GIOCHI = {
   categorie: [
-    { id: 'giochi', nome: 'Giochi', descrizione: 'MENTAL, Claude\u00A0Machine, Impostore, Lupus, Traccia, GRAVITÀ, Perudo, ALIBI e Hex ad Aste', simbolo: 'maschera' },
+    { id: 'giochi', nome: 'Giochi', descrizione: 'MENTAL, Claude\u00A0Machine, Impostore, Lupus, Traccia, GRAVITÀ, Perudo, ALIBI, Hex ad Aste e Quoridor', simbolo: 'maschera' },
     { id: 'expansions', nome: 'Expansions', descrizione: 'Espansioni nostre per i giochi da tavolo che abbiamo già', simbolo: 'fascicolo', unita: ['espansione', 'espansioni'] },
     { id: 'carte', nome: 'Carte', descrizione: 'Segnapunti e monete per le serate a carte', simbolo: 'carte' },
     { id: 'altro', nome: 'Altro', descrizione: 'Poker, giochi da tavolo, chi inizia e la scritta in fronte', simbolo: 'dado', unita: ['app/gioco', 'app/giochi'] },
@@ -50,6 +50,7 @@ self.GIOCHI = {
     { categoria: 'giochi', nome: 'Perudo', descrizione: 'I tuoi dadi sotto il bicchiere, quando quelli veri non bastano', link: 'giochi/perudo/', colore: '#E0249A', dati: ['gds-perudo'] },
     { categoria: 'giochi', nome: 'ALIBI', descrizione: 'Un delitto, una pianta, un quarto d’ora alla volta: trova chi non può essere dove dice', link: 'giochi/alibi/', colore: '#F2D21B', extra: ['giochi/alibi/motore.js'], dati: ['gds-alibi', 'gds-alibi-partita', 'gds-giocatori'] },
     { categoria: 'giochi', nome: 'Hex ad Aste', descrizione: 'Hex con le carte vere: chi vince l’asta mette la pedina', link: 'giochi/hex/', colore: '#006BFF', dati: ['gds-hex', 'gds-hex-partita'] },
+    { categoria: 'giochi', nome: 'Quoridor', descrizione: 'Muovi la pedina o metti un paletto: arriva per primo dall’altra parte. Contro il computer o un amico', link: 'giochi/quoridor/', colore: '#B8804A', extra: ['giochi/quoridor/motore.js'], dati: ['gds-quoridor', 'gds-quoridor-partita'] },
     { categoria: 'expansions', nome: 'Secret Hitler: Dossier', descrizione: 'Ruoli dal telefono, indizi logici veri, poteri liberali e voltagabbana', link: 'giochi/dossier/', colore: '#08E8DE', dati: ['gds-dossier', 'gds-dossier-partita', 'gds-giocatori'] },
     { categoria: 'expansions', nome: 'Nome\u00A0in\u00A0Codice: Double\u00A0Agents', descrizione: 'Due mappe segrete, doppi agenti contesi, intercettazioni e messaggi criptati', link: 'giochi/codenames/', colore: '#B7E449', extra: ['giochi/codenames/motore.js'], dati: ['gds-codenames', 'gds-codenames-partita'] },
     { categoria: 'expansions', nome: '7\u00A0Wonders: Secret\u00A0Societies', descrizione: 'Concilio, patti da onorare o tradire, scommesse e società segrete', link: 'giochi/societa/', colore: '#9B4DDB', extra: ['giochi/societa/motore.js'], dati: ['gds-societa', 'gds-societa-partita', 'gds-giocatori'] },

@@ -112,6 +112,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     await t.vai('giochi/perudo/', 0); await t.page.click('#minusBtn'); await t.ev(() => { S.dadi = '#123456'; save(); });
     await t.vai('giochi/contamonete/'); await t.ev(() => { S.perse = 2; S.faccia = '2e'; save(); });
     await t.vai('giochi/hex/'); await t.ev(() => { G.mosse.push([0, 0]); salva(); });
+    await t.vai('giochi/quoridor/'); await t.ev(() => { G.mosse.push('m74'); P.liv = 'difficile'; salva(); });
     await t.vai('giochi/7wonders/'); await t.ev(() => { state.extra = true; state.players[0].name = 'Simo'; state.players[0].mil = 9; save(); localStorage.setItem('giochidisimo:7wonders:storico', '[{"date":1,"players":[]}]'); });
     await t.vai('giochi/dossier/'); await t.ev(() => localStorage.setItem('gds-dossier-storico', '[{"esito":"x"}]'));
     await t.vai('giochi/chiinizia/'); await t.ev(() => localStorage.setItem('gds-chiinizia', '{"modo":"squadre"}'));
@@ -128,7 +129,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     await t.vai('', 8);
     const dopo = await t.ev(() => Object.keys(localStorage).sort());
     console.log('     prima:', prima.join(', ')); console.log('     dopo: ', dopo.join(', '));
-    for (const k of ['gds-perudo', 'gds-contamonete', 'gds-hex', 'gds-hex-partita', 'giochidisimo:7wonders', 'gds-dossier', 'gds-dossier-partita', 'gds-chiinizia', 'gds-infronte', 'gds-camelup', 'gds-camelup-partita', 'gds-codenames', 'gds-codenames-partita', 'gds-societa', 'gds-societa-partita', 'gds-alibi', 'gds-alibi-partita', 'gds-machine', 'gds-machine-partita', 'gds-machine-stanze', 'gds-mental-partite', 'gds-traccia', 'gds-gravita', 'gds-gravita3d']) assert.ok(!dopo.includes(k), k + ' cancellata');
+    for (const k of ['gds-perudo', 'gds-contamonete', 'gds-hex', 'gds-hex-partita', 'gds-quoridor', 'gds-quoridor-partita', 'giochidisimo:7wonders', 'gds-dossier', 'gds-dossier-partita', 'gds-chiinizia', 'gds-infronte', 'gds-camelup', 'gds-camelup-partita', 'gds-codenames', 'gds-codenames-partita', 'gds-societa', 'gds-societa-partita', 'gds-alibi', 'gds-alibi-partita', 'gds-machine', 'gds-machine-partita', 'gds-machine-stanze', 'gds-mental-partite', 'gds-traccia', 'gds-gravita', 'gds-gravita3d']) assert.ok(!dopo.includes(k), k + ' cancellata');
     assert.ok(dopo.includes('giochidisimo:7wonders:storico') && dopo.includes('gds-dossier-storico') && dopo.includes('gds-camelup-storico') && dopo.includes('gds-codenames-storico') && dopo.includes('gds-societa-storico') && dopo.includes('gds-alibi-storico') && dopo.includes('gds-mental-storico') && dopo.includes('gds-traccia-storico') && dopo.includes('gds-gravita-storico'), 'storici restano');
     await t.vai('giochi/perudo/');
     assert.equal((await t.get('gds-perudo')).valori.length, 5); assert.notEqual((await t.get('gds-perudo')).dadi, '#123456');
@@ -144,7 +145,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     assert.equal(await t.ev(() => S.loc.domande + ':' + S.cfg.livello), '0:medio', 'Claude Machine riparte da Medio senza domande');
     await t.vai('giochi/infronte/');
     assert.equal(await t.ev(() => S.modo + ':' + S.piu + ':' + S.mescola), 'una::false', 'In fronte riparte vuoto');
-    bene('Perudo, Conta Monete, Hex, 7 Wonders, Dossier, Chi inizia, In fronte, Camel Up, Codenames, Secret Societies, Claude Machine, ALIBI, MENTAL, Traccia: dopo 8 giorni tutto come nuovo, storici intatti');
+    bene('Perudo, Conta Monete, Hex, Quoridor, 7 Wonders, Dossier, Chi inizia, In fronte, Camel Up, Codenames, Secret Societies, Claude Machine, ALIBI, MENTAL, Traccia: dopo 8 giorni tutto come nuovo, storici intatti');
     await t.page.context().close();
   }
 
@@ -196,7 +197,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     const sp = await t.get('segnapunti-prese-v2');
     assert.ok(!sp || (!sp.g1 && !sp.g2 && !sp.g3), 'segnapunti vuoto');
     bene('Pulisci tutto: tocco breve avvisa e basta; tenuto premuto cancella tutto, restano storici e le chiavi di altri siti');
-    for (const p of ['giochi/segnapunti/#pegno', 'giochi/segnapunti/', 'giochi/contamonete/', 'giochi/contapunti/', 'giochi/impostore/', 'giochi/lupus/', 'giochi/perudo/', 'giochi/hex/', 'giochi/poker/', 'giochi/7wonders/', 'giochi/chiinizia/', 'giochi/infronte/', 'giochi/dossier/', 'giochi/camelup/', 'giochi/codenames/', 'giochi/societa/', 'giochi/machine/', 'giochi/alibi/', 'giochi/mental/', 'giochi/traccia/', 'giochi/gravita/', '#expansions', '#carte', '']) await t.vai(p);
+    for (const p of ['giochi/segnapunti/#pegno', 'giochi/segnapunti/', 'giochi/contamonete/', 'giochi/contapunti/', 'giochi/impostore/', 'giochi/lupus/', 'giochi/perudo/', 'giochi/hex/', 'giochi/quoridor/', 'giochi/poker/', 'giochi/7wonders/', 'giochi/chiinizia/', 'giochi/infronte/', 'giochi/dossier/', 'giochi/camelup/', 'giochi/codenames/', 'giochi/societa/', 'giochi/machine/', 'giochi/alibi/', 'giochi/mental/', 'giochi/traccia/', 'giochi/gravita/', '#expansions', '#carte', '']) await t.vai(p);
     bene('tutte le pagine si aprono da pulite');
     await t.page.context().close();
   }

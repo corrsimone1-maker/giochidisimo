@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Giochi">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../icone/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="../../icone/apple-touch-icon.png?v=3">
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="../../comune/app.css">
+<script src="../../giochi.js"></script>
+<script src="../../comune/pulizia.js"></script>
+<title>Quoridor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tema notte di Giochi di Simo. I colori dei due giocatori (--p0, --p1 e le loro sfumature)
+   li imposta applicaColori() a partire da quelli scelti nelle Impostazioni. */
+:root{
+  --night:#0E1424; --night-2:#1B2540; --night-3:#0B0F1C; --line:rgba(232,226,212,.12);
+  --text:#ECE7DC; --muted:#97A3BA; --gold:#D8A84A; --ink:#0E1424;
+  --cella:#1F2A47; --piastra:#0A0E1B;
+  --p0:#E8C24A; --p1:#22BFC8;
+  --display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif;
+  --ui:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--text);font-family:var(--ui);-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;
+  background:radial-gradient(120% 55% at 50% 42%,#18223B 0%,var(--night) 70%)}
+
+/* Barra in alto */
+.top{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 14px 2px}
+.back{flex:none;color:var(--gold);font-weight:700;font-size:15px;text-decoration:none;padding:8px 0}
+.title{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-family:var(--display);font-weight:800;font-size:20px;white-space:nowrap}
+.title svg{width:22px;height:22px;flex:none}
+.links{flex:none;display:flex;align-items:center;gap:2px}
+.linkbtn{padding:8px 4px;border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.gear{display:grid;place-items:center;width:38px;height:38px;margin-right:-8px;border:0;background:none;color:var(--muted)}
+.gear svg{width:20px;height:20px}
+@media (max-width:370px){.title span{display:none}}
+
+/* Riga di stato: cosa fare adesso */
+.status{min-height:26px;padding:2px 16px 0;font-size:15px;font-weight:700;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status b{font-weight:800}
+.status.pronto{color:var(--text)}
+.status.no{color:#F0A49A}
+
+/* Blocco centrale: giocatore in alto, scacchiera, giocatore in basso, tutti della stessa larghezza e centrati nello spazio libero.
+   --pl è lo spazio che prende una scheda giocatore (altezza + margine). */
+.mid{--pl:52px;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mid > *{width:min(calc(100cqw - 24px),calc(100cqh - 2 * var(--pl) - 4px))}
+
+/* I due giocatori: nome, passi che mancano e paletti rimasti */
+.giocatore{flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;height:46px;border-radius:14px;border:2px solid transparent;
+  background:var(--night-2);transition:border-color .18s,box-shadow .18s,background .18s}
+.giocatore.turno{border-color:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.05),0 6px 22px -8px var(--c);background:linear-gradient(100deg,var(--c-cella),var(--night-2) 70%)}
+.giocatore .pallina{flex:none;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px rgba(255,255,255,.14)}
+.giocatore .gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.giocatore .gn{font-family:var(--display);font-weight:800;font-size:17px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.giocatore .gs{font-size:12px;font-weight:700;color:var(--muted);line-height:1.1;white-space:nowrap}
+.giocatore.pensa .gs::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:punti 1.1s steps(4,end) infinite}
+@keyframes punti{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.giocatore .paletti{flex:none;display:flex;align-items:center;gap:3px}
+.giocatore .tacca{width:5px;height:20px;border-radius:2.5px;background:var(--c);transition:opacity .2s,transform .2s}
+.giocatore .tacca.usata{opacity:.16;transform:scaleY(.72)}
+.giocatore .np{flex:none;min-width:20px;text-align:right;font-family:var(--display);font-weight:800;font-size:19px;color:var(--text)}
+#pl1{margin-bottom:6px} #pl0{margin-top:6px}
+
+/* Scacchiera */
+.board{position:relative;flex:none;aspect-ratio:1/1}
+.board > svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* Disegno della scacchiera (vale anche per gli schemi del regolamento) */
+.plancia{fill:var(--piastra);stroke:rgba(232,226,212,.09);stroke-width:.3}
+.striscia{opacity:.95}
+.s0{fill:var(--p0)} .s1{fill:var(--p1)}
+.cella{fill:var(--cella);transition:fill .15s}
+.cella.t0{fill:var(--p0-cella)} .cella.t1{fill:var(--p1-cella)}
+.cella.dest{fill:var(--dest)}
+.nodo{fill:#97A3BA;opacity:.4}
+.punto{pointer-events:none}
+.punto circle{fill:var(--c);opacity:.95}
+.punto.sub circle{opacity:.0}
+.muro .corpo{fill:var(--c)}
+.muro .luce{fill:rgba(255,255,255,.34)}
+.muro .ombra{fill:rgba(0,0,0,.32)}
+.muro.ultimo .corpo{stroke:#FFF8EA;stroke-width:.32;stroke-opacity:.9}
+.muro.nuova{animation:pop .26s cubic-bezier(.2,.9,.3,1.2);transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{transform:scale(.4,.4);opacity:0}}
+.fantasma .corpo{fill:var(--c);fill-opacity:.55;stroke:var(--c);stroke-width:.35;stroke-dasharray:1.1 .8}
+.fantasma.no .corpo{fill:#E5493D;fill-opacity:.45;stroke:#F0A49A}
+.ped{transition:transform .24s cubic-bezier(.3,.8,.3,1)}
+.ped .alone{fill:var(--c);opacity:0;transition:opacity .2s}
+.ped.turno .alone{opacity:.28;animation:respira 1.8s ease-in-out infinite}
+@keyframes respira{50%{opacity:.1}}
+.ped .corpo{fill:var(--c)}
+.ped .orlo{fill:none;stroke:rgba(0,0,0,.45);stroke-width:.3}
+.ped .ult{fill:#FFF8EA;opacity:.92}
+.ped.vince .alone{opacity:.55;animation:none}
+.ped.vince .orlo{stroke:#FFF8EA;stroke-width:.45}
+.tv.finita .ped:not(.vince){opacity:.5}
+
+/* Comandi in basso */
+.ctrl{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tool{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 10px;border-radius:15px;border:2px solid var(--line);background:var(--night-2);
+  font-family:var(--display);font-weight:800;font-size:20px;color:var(--muted);transition:background .15s,color .15s,border-color .15s,box-shadow .15s,opacity .15s}
+.tool .n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--night-3);font-size:15px;color:var(--text)}
+.tool svg{width:22px;height:22px;flex:none}
+.tool[aria-pressed="true"]{border-color:var(--c);color:var(--ink);background:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.1),0 8px 26px -6px var(--c)}
+.tool[aria-pressed="true"] .n{background:rgba(14,20,36,.2);color:var(--ink)}
+.tool:disabled{opacity:.38}
+.azioni{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.azioni.tre{grid-template-columns:.95fr .85fr 1.5fr}
+.btn{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:52px;padding:0 10px;
+  border-radius:14px;border:1px solid var(--line);background:var(--night-2);font-weight:800;font-size:15.5px;line-height:1.15;text-align:center}
+.btn small{font-size:11.5px;font-weight:700;color:var(--muted)}
+.btn .lbl{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px}
+.btn.off,.btn:disabled{opacity:.38}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn.primary:disabled{opacity:.38}
+/* Tasto da tenere premuto: la barra si riempie, se lasci prima torna indietro */
+.hold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.hold .fill{position:absolute;inset:0;background:rgba(216,168,74,.42);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
+.hold.carica .fill{transform:scaleX(1);transition:transform var(--ms,900ms) linear}
+
+.win{display:flex;align-items:center;justify-content:space-between;gap:12px;height:66px;padding:0 10px 0 16px;border-radius:16px;
+  border:2px solid var(--tw);background:linear-gradient(100deg,var(--tw-cella),var(--night-2) 75%);box-shadow:0 10px 30px -10px var(--tw)}
+.win .wt{min-width:0}
+.win .wn{font-family:var(--display);font-weight:800;font-size:25px;line-height:1;color:var(--tw);white-space:nowrap}
+.win .ws{margin-top:4px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.win button{flex:none;height:46px;padding:0 14px;border-radius:12px;border:0;background:var(--gold);color:var(--ink);font-weight:800;font-size:15px}
+.win.entra{animation:vince .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes vince{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.win + .azioni{margin-top:10px}
+
+.toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;width:max-content;max-width:92vw;
+  padding:10px 12px 10px 16px;border-radius:12px;background:#ECE7DC;color:#1A1F2B;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+
+/* Finestre: impostazioni e regolamento */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,12,.74)}
+.sheet{width:min(560px,100%);max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--night-2);border:1px solid var(--line);border-bottom:0;
+  border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+/* intestazione sempre visibile mentre il foglio scorre (Chiudi, Reset) */
+.sheet .hd{position:sticky;top:-18px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:-18px -16px 0;padding:18px 16px 8px;background:var(--night-2);border-radius:20px 20px 0 0;box-shadow:0 10px 12px -12px rgba(0,0,0,.7)}
+.sheet h2{margin:0;font-family:var(--display);font-weight:800;font-size:25px}
+.sheet h3{margin:20px 0 9px;font-size:14px;color:var(--muted);font-weight:700}
+.sheet p.note{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.reset{padding:8px 0;border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.reset.armed{color:#F0A49A}
+.seg{display:grid;gap:6px}
+.seg.c3{grid-template-columns:repeat(3,1fr)} .seg.c2{grid-template-columns:1fr 1fr}
+.seg button{height:50px;padding:0 6px;border-radius:11px;border:1px solid var(--line);background:var(--night-3);font-weight:800;font-size:15px}
+.seg button small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.seg button[aria-pressed="true"]{border-color:var(--gold);background:#2A2C33;box-shadow:inset 0 0 0 1px var(--gold)}
+.col h4{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:14px;font-weight:800;color:var(--text)}
+.col h4 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.16)}
+.col h4:first-child{margin-top:0}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--night-3);font-weight:700;font-size:13.5px}
+.sw button i{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.sw button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#2A2C33}
+.sw button:disabled{opacity:.3}
+@media (max-width:360px){.sw button span{display:none}}
+.rowb{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:22px}
+.rowb .btn{height:50px}
+
+/* Regolamento */
+.rules h3{margin:22px 0 6px;font-family:var(--display);font-size:19px;font-weight:800;color:var(--gold)}
+.rules h3:first-of-type{margin-top:12px}
+.rules p,.rules li{font-size:15px;line-height:1.55;color:#D9D3C7}
+.rules p{margin:0 0 8px}
+.rules ul,.rules ol{margin:0 0 8px;padding-left:21px}
+.rules li{margin:3px 0}
+.rules b{color:var(--text)}
+.rules .g0{color:var(--p0);font-weight:800} .rules .g1{color:var(--p1);font-weight:800}
+.schema{display:flex;justify-content:center;margin:6px 0 10px;padding:10px;border-radius:14px;background:var(--night-3)}
+.schema svg{display:block;width:100%;height:auto;max-width:230px}
+.didas{margin:-4px 0 10px;text-align:center;font-size:13px;color:var(--muted)}
+.attenzione{margin:8px 0 10px;padding:10px 12px;border-radius:12px;border-left:4px solid var(--gold);background:rgba(216,168,74,.09);font-size:14.5px;line-height:1.5}
+.sheet .fine{margin-top:18px}
+@media (max-height:700px){
+  .top{padding-top:max(4px,env(safe-area-inset-top))}
+  .back,.linkbtn{padding-top:6px;padding-bottom:6px}
+  .status{min-height:22px;font-size:14px}
+  .mid{--pl:43px}
+  .giocatore{height:40px} .giocatore .tacca{height:16px} .giocatore .gn{font-size:15.5px} #pl1{margin-bottom:3px} #pl0{margin-top:3px}
+  .ctrl{padding-top:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .tool{height:46px;font-size:18px} .azioni{margin-top:8px} .btn{height:46px} .win{height:56px} .win .wn{font-size:22px} .win button{height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  .muro.nuova,.win.entra,.ped.turno .alone,.giocatore.pensa .gs::after{animation:none}
+  .ped{transition:none}
+  .hold.carica .fill{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="../../">‹ Giochi</a>
+    <h1 class="title"><svg viewBox="0 0 48 48" aria-hidden="true" id="titleIcon"></svg><span>Quoridor</span></h1>
+    <div class="links">
+      <button class="linkbtn" id="rulesBtn">Come si gioca</button>
+      <button class="gear" id="setBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+    </div>
+  </div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <div class="mid" id="mid">
+  <div class="giocatore" id="pl1">
+    <i class="pallina"></i>
+    <div class="gt"><span class="gn" id="gn1"></span><span class="gs" id="gs1"></span></div>
+    <div class="paletti" id="pa1" aria-hidden="true"></div><span class="np" id="np1"></span>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="giocatore" id="pl0">
+    <i class="pallina"></i>
+    <div class="gt"><span class="gn" id="gn0"></span><span class="gs" id="gs0"></span></div>
+    <div class="paletti" id="pa0" aria-hidden="true"></div><span class="np" id="np0"></span>
+  </div>
+  </div>
+
+  <div class="ctrl">
+    <div class="win" id="win" hidden>
+      <div class="wt"><div class="wn" id="winName"></div><div class="ws" id="winSub"></div></div>
+      <button id="winNew">Rigioca</button>
+    </div>
+    <div class="tools" id="tools">
+      <button class="tool" id="toolMuovi" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2"/></svg>Muovi</button>
+      <button class="tool" id="toolPaletto" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 12h17"/><path d="M3.5 12h17" stroke-width="5.2" opacity=".28"/></svg>Paletto<span class="n" id="nPaletti">10</span></button>
+    </div>
+    <div class="azioni" id="azioni">
+      <button class="btn hold" id="undoBtn"><span class="fill"></span><span class="lbl">Annulla<small>tieni premuto</small></span></button>
+      <button class="btn" id="ruotaBtn" hidden><span class="lbl">Ruota<small>↔ ↕</small></span></button>
+      <button class="btn primary" id="confermaBtn" hidden>Metti il paletto</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastText"></span></div>
+
+<!-- Impostazioni -->
+<div class="overlay velo" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="hd"><h2 id="setTitle">Impostazioni</h2><button class="reset" id="resetBtn">Reset</button></div>
+    <h3>Giocatori</h3>
+    <div class="seg c2" id="modoSeg">
+      <button data-m="1">1 giocatore<small>contro il computer</small></button>
+      <button data-m="2">2 giocatori<small>con un amico</small></button>
+    </div>
+    <div id="livBox">
+      <h3>Livello del computer</h3>
+      <div class="seg c3" id="livSeg"></div>
+      <p class="note" id="livNote"></p>
+    </div>
+    <h3>Colori</h3>
+    <div class="col" id="colBox"></div>
+    <p class="note">Cambiare i colori non tocca la partita in corso.</p>
+    <div class="rowb">
+      <button class="btn hold" id="newBtn"><span class="fill"></span><span class="lbl">Ricomincia<small>tieni premuto</small></span></button>
+      <button class="btn primary" id="setDone">Fatto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Regolamento -->
+<div class="overlay velo" id="rules" hidden>
+  <div class="sheet rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="hd"><h2 id="rulesTitle">Come si gioca</h2><button class="reset" id="rulesX" style="text-decoration:none;font-size:15px;font-weight:700;color:var(--gold)">Chiudi</button></div>
+    <div id="rulesBody"></div>
+    <button class="btn primary fine" id="rulesDone" style="width:100%">Torna alla partita</button>
+  </div>
+</div>
+
+<script src="motore.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* =====================================================================
+   QUORIDOR
+   Le regole e l'intelligenza del computer stanno in motore.js (self.QD).
+   Qui c'è solo la pagina.
+
+   Dati in localStorage:
+     gds-quoridor          impostazioni { modo: 1|2, liv, col: [colore in basso, colore in alto] }
+     gds-quoridor-partita  partita in corso { mosse: ['m74', 'h35', ...] }  (testo come in motore.js)
+   Giocatore 0 = in basso, muove per primo; giocatore 1 = in alto.
+   Con «1 giocatore» il giocatore 0 è chi ha il telefono e il giocatore 1 è il computer.
+   ===================================================================== */
+const KEY = 'gds-quoridor', KEYP = 'gds-quoridor-partita';
+const COLORI = [
+  ['oro', 'Oro', '#E8C24A'], ['turchese', 'Turchese', '#22BFC8'], ['rosso', 'Rosso', '#E5493D'], ['arancio', 'Arancio', '#F0913A'],
+  ['rosa', 'Rosa', '#EE6EA7'], ['verde', 'Verde', '#3DBE79'], ['lilla', 'Lilla', '#B39DF0'], ['avorio', 'Avorio', '#ECE7DC']
+];
+const COL = {}; for (const [id, nome, hex] of COLORI) COL[id] = { nome, hex };
+const LIVELLI = [
+  ['facile', 'Facile', 'sbaglia ogni tanto'],
+  ['medio', 'Medio', 'gioca bene'],
+  ['difficile', 'Difficile', 'ragiona a fondo']
+];
+const DEF = { modo: 1, liv: 'medio', col: ['oro', 'turchese'] };
+const ATTESA_ANNULLA = 900;    // millisecondi da tenere premuto «Annulla»
+const PENSA_MIN = 650;         // il computer non risponde prima di così, altrimenti non si vede cos'ha fatto
+
+/* Numero casuale 0…n−1 con crypto.getRandomValues e scarto dei valori che distorcono il modulo */
+function randInt(n) {
+  const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+  do { crypto.getRandomValues(a); } while (a[0] >= lim);
+  return a[0] % n;
+}
+
+/* ---------------------------------------------------------------------
+   DATI
+   ------------------------------------------------------------------- */
+function leggi(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function scrivi(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function pulisciPref(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const col = Array.isArray(p.col) && p.col.length === 2 && COL[p.col[0]] && COL[p.col[1]] && p.col[0] !== p.col[1] ? p.col.slice() : DEF.col.slice();
+  return { modo: p.modo === 2 ? 2 : 1, liv: QD.LIVELLI[p.liv] ? p.liv : DEF.liv, col };
+}
+/* Una partita salvata si usa solo se tutte le mosse sono legali, una dopo l'altra. */
+function pulisciPartita(g) {
+  if (!g || typeof g !== 'object' || !Array.isArray(g.mosse) || QD.stato(g.mosse) === null) return null;
+  return { mosse: g.mosse.slice() };
+}
+let P = pulisciPref(leggi(KEY));
+let G = pulisciPartita(leggi(KEYP)) || { mosse: [] };
+const salva = () => { scrivi(KEY, P); scrivi(KEYP, G); };
+let S = QD.stato(G.mosse);        // stato del gioco, tenuto in pari con G.mosse
+
+/* Stato dell'interfaccia (non si salva) */
+let strumento = 'muovi';          // 'muovi' | 'paletto'
+let fantasma = null;              // paletto in anteprima { t, r, c }
+let pensa = false;                // il computer sta pensando
+let gettone = 0;                  // si alza per annullare una mossa del computer in attesa
+let nuovaMossa = false;           // l'ultima mossa è appena stata fatta: la fa entrare con una piccola animazione
+
+const colore = g => COL[P.col[g]].hex;
+const nomeColore = g => COL[P.col[g]].nome;
+const chiamata = g => P.modo === 1 ? (g === 0 ? 'Tu' : 'Computer') : nomeColore(g);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const turnoComputer = () => P.modo === 1 && S.turno === 1 && QD.vincitore(S) === -1;
+const puoiGiocare = () => QD.vincitore(S) === -1 && !pensa && !turnoComputer();
+
+/* ---------------------------------------------------------------------
+   COLORI
+   ------------------------------------------------------------------- */
+function mescola(a, b, t) {   // t = quanto di a
+  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((x >> s) & 255) * t + ((y >> s) & 255) * (1 - t));
+  return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join('');
+}
+function applicaColori() {
+  const st = document.documentElement.style;
+  for (const g of [0, 1]) {
+    st.setProperty('--p' + g, colore(g));
+    st.setProperty('--p' + g + '-cella', mescola(colore(g), '#1F2A47', .3));
+  }
+  st.setProperty('--dest', mescola(colore(0), '#1F2A47', .3));   // per gli schemi del regolamento: la partita lo imposta da sé
+}
+
+/* ---------------------------------------------------------------------
+   DISEGNO (SVG). Unità: la casella è CEL, tra due caselle c'è la fessura GAP dove stanno i paletti.
+   La casella (r, c) ha l'angolo in alto a sinistra in (c·PAS, r·PAS).
+   ------------------------------------------------------------------- */
+const CEL = 9.4, GAP = 2.6, PAS = CEL + GAP, LATO = 8 * PAS + CEL, MARG = 4;
+const f3 = v => String(Math.round(v * 1000) / 1000);
+const centro = (r, c) => [c * PAS + CEL / 2, r * PAS + CEL / 2];
+/* Rettangolo di un paletto: copre due caselle e la fessura in mezzo, un po' più spesso della fessura per vedersi bene */
+function rettMuro(t, r, c) {
+  const sp = GAP + 0.8;
+  return t === 'h'
+    ? { x: c * PAS - 0.2, y: r * PAS + CEL + GAP / 2 - sp / 2, w: 2 * CEL + GAP + 0.4, h: sp }
+    : { x: c * PAS + CEL + GAP / 2 - sp / 2, y: r * PAS - 0.2, w: sp, h: 2 * CEL + GAP + 0.4 };
+}
+function svgMuro(t, r, c, g, classe) {
+  const q = rettMuro(t, r, c), rx = q.h < q.w ? q.h / 2 : q.w / 2;
+  const luce = t === 'h' ? `<rect class="luce" x="${f3(q.x + rx)}" y="${f3(q.y + .35)}" width="${f3(q.w - 2 * rx)}" height=".5" rx=".25"/>`
+                         : `<rect class="luce" x="${f3(q.x + .35)}" y="${f3(q.y + rx)}" width=".5" height="${f3(q.h - 2 * rx)}" rx=".25"/>`;
+  return `<g class="muro${classe ? ' ' + classe : ''}" style="--c:var(--p${g})"><rect class="ombra" x="${f3(q.x)}" y="${f3(q.y + .35)}" width="${f3(q.w)}" height="${f3(q.h)}" rx="${f3(rx)}"/>` +
+    `<rect class="corpo" x="${f3(q.x)}" y="${f3(q.y)}" width="${f3(q.w)}" height="${f3(q.h)}" rx="${f3(rx)}"/>${luce}</g>`;
+}
+function svgPedina(g, r, c, id, extra) {
+  const [x, y] = centro(r, c);
+  return `<g class="ped p${g}${extra || ''}" data-g="${g}" style="--c:var(--p${g});transform:translate(${f3(x)}px,${f3(y)}px)">
+    <circle class="alone" r="5.5"/><circle class="corpo" r="3.9"/><circle r="3.9" fill="url(#${id})"/><circle class="orlo" r="3.9"/><circle class="ult" r=".7" opacity="0"/></g>`;
+}
+
+let uid = 0;
+/* Scacchiera completa. S = stato (pedine e paletti); opz: { classe, ritaglia: [r0, c0, r1, c1], dest: [[r, c]], destColore, muriDi } */
+function svgScacchiera(St, opz = {}) {
+  const id = 'qd' + (++uid), N = 9;
+  let vb = [-MARG, -MARG, LATO + 2 * MARG, LATO + 2 * MARG];
+  if (opz.ritaglia) {
+    const [r0, c0, r1, c1] = opz.ritaglia;
+    vb = [c0 * PAS - 1.6, r0 * PAS - 1.6, (c1 - c0) * PAS + CEL + 3.2, (r1 - r0) * PAS + CEL + 3.2];
+  }
+  const dest = new Set((opz.dest || []).map(([r, c]) => r * 9 + c));
+  let celle = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    celle += `<rect class="cella${r === 0 ? ' t0' : r === 8 ? ' t1' : ''}${dest.has(r * 9 + c) ? ' dest' : ''}" x="${f3(c * PAS)}" y="${f3(r * PAS)}" width="${CEL}" height="${CEL}" rx="1.7"/>`;
+  }
+  let muri = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (St.H[r * 8 + c]) muri += svgMuro('h', r, c, (opz.muriDi && opz.muriDi['h' + r + c]) || 0);
+    if (St.V[r * 8 + c]) muri += svgMuro('v', r, c, (opz.muriDi && opz.muriDi['v' + r + c]) || 0);
+  }
+  const punti = (opz.dest || []).map(([r, c]) => { const [x, y] = centro(r, c); return `<circle cx="${f3(x)}" cy="${f3(y)}" r="1.5"/>`; }).join('');
+  return `<svg class="tv ${opz.classe || ''}" viewBox="${vb.map(f3).join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scacchiera 9 per 9">
+    <defs><radialGradient id="${id}" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>
+    <rect class="plancia" x="-1.9" y="-1.9" width="${f3(LATO + 3.8)}" height="${f3(LATO + 3.8)}" rx="3.4"/>
+    <rect class="striscia s0" x="1.5" y="-3.7" width="${f3(LATO - 3)}" height="1.2" rx=".6"/>
+    <rect class="striscia s1" x="1.5" y="${f3(LATO + 2.5)}" width="${f3(LATO - 3)}" height="1.2" rx=".6"/>
+    <g class="celle">${celle}</g>
+    <g class="nodi"></g>
+    <g class="punti punto" style="--c:var(--p${opz.destColore || 0})">${punti}</g>
+    <g class="muri">${muri}</g>
+    <g class="anteprima"></g>
+    <g class="pedine">${svgPedina(0, St.r[0], St.c[0], id)}${svgPedina(1, St.r[1], St.c[1], id)}</g>
+  </svg>`;
+}
+
+/* ---------------------------------------------------------------------
+   SCACCHIERA DELLA PARTITA
+   ------------------------------------------------------------------- */
+const board = $('board');
+let tv = null;
+function costruisci() {
+  board.innerHTML = svgScacchiera(S, { classe: 'gioco' });
+  tv = board.querySelector('svg');
+}
+/* Dove sono le caselle in cui si può andare adesso (solo se tocca a una persona e lo strumento è «Muovi») */
+function destinazioni() {
+  return puoiGiocare() && strumento === 'muovi' ? QD.mossePedone(S, S.turno) : [];
+}
+function muriDellaPartita() {   // [{ t, r, c, g, i }]: chi ha messo ogni paletto (le mosse pari sono del giocatore 0)
+  const out = [];
+  G.mosse.forEach((s, i) => { const m = QD.daTesto(s); if (m && m.t !== 'm') out.push({ t: m.t, r: m.r, c: m.c, g: i % 2, i }); });
+  return out;
+}
+function disegna() {
+  if (!tv) costruisci();
+  const fin = QD.vincitore(S), dest = destinazioni(), g = S.turno, N = 9;
+  tv.classList.toggle('finita', fin !== -1);
+  tv.style.setProperty('--dest', mescola(colore(g), '#1F2A47', .3));
+  // caselle: traguardi tinti, destinazioni evidenziate
+  const set = new Set(dest.map(([r, c]) => r * 9 + c));
+  let celle = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+    celle += `<rect class="cella${r === 0 ? ' t0' : r === 8 ? ' t1' : ''}${set.has(r * 9 + c) ? ' dest' : ''}" x="${f3(c * PAS)}" y="${f3(r * PAS)}" width="${CEL}" height="${CEL}" rx="1.7"/>`;
+  tv.querySelector('.celle').innerHTML = celle;
+  const punti = tv.querySelector('.punti');
+  punti.style.setProperty('--c', 'var(--p' + g + ')');
+  punti.innerHTML = dest.map(([r, c]) => { const [x, y] = centro(r, c); return `<circle cx="${f3(x)}" cy="${f3(y)}" r="1.5"/>`; }).join('');
+  // incroci dove può andare un paletto
+  let nodi = '';
+  if (puoiGiocare() && strumento === 'paletto') for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++)
+    nodi += `<circle class="nodo" cx="${f3(c * PAS + CEL + GAP / 2)}" cy="${f3(r * PAS + CEL + GAP / 2)}" r=".55"/>`;
+  tv.querySelector('.nodi').innerHTML = nodi;
+  // paletti messi
+  const muri = muriDellaPartita(), ultimo = muri.length && muri[muri.length - 1].i === G.mosse.length - 1 ? muri[muri.length - 1] : null;
+  tv.querySelector('.muri').innerHTML = muri.map(m => svgMuro(m.t, m.r, m.c, m.g, (ultimo === m ? 'ultimo' : '') + (ultimo === m && nuovaMossa ? ' nuova' : ''))).join('');
+  // anteprima del paletto
+  const an = tv.querySelector('.anteprima');
+  if (fantasma && puoiGiocare() && strumento === 'paletto') {
+    const no = QD.motivoNo(S, S.turno, fantasma.t, fantasma.r, fantasma.c), q = rettMuro(fantasma.t, fantasma.r, fantasma.c), rx = Math.min(q.w, q.h) / 2;
+    an.innerHTML = `<g class="fantasma${no ? ' no' : ''}" style="--c:var(--p${S.turno})"><rect class="corpo" x="${f3(q.x)}" y="${f3(q.y)}" width="${f3(q.w)}" height="${f3(q.h)}" rx="${f3(rx)}"/></g>`;
+  } else an.innerHTML = '';
+  // pedine: si spostano con una transizione
+  const ultima = G.mosse.length ? QD.daTesto(G.mosse[G.mosse.length - 1]) : null;
+  tv.querySelectorAll('.ped').forEach(el => {
+    const q = +el.dataset.g, [x, y] = centro(S.r[q], S.c[q]);
+    el.style.transform = `translate(${f3(x)}px,${f3(y)}px)`;
+    el.classList.toggle('turno', fin === -1 && S.turno === q);
+    el.classList.toggle('vince', fin === q);
+    const pallino = el.querySelector('.ult');
+    pallino.setAttribute('opacity', ultima && ultima.t === 'm' && (G.mosse.length - 1) % 2 === q ? '.92' : '0');
+  });
+}
+
+/* ---------------------------------------------------------------------
+   INTERFACCIA
+   ------------------------------------------------------------------- */
+const ICONA = `<g stroke-linejoin="round">
+  <rect x="5" y="5" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
+  <rect x="26" y="5" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
+  <rect x="5" y="26" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
+  <rect x="26" y="26" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
+  <rect x="2.5" y="21.2" width="25" height="5.6" rx="2.8" fill="#D8A84A"/>
+  <circle cx="34.5" cy="13.5" r="5.4" fill="#22BFC8"/>
+  <circle cx="13.5" cy="34.5" r="5.4" fill="#E8C24A"/>
+</g>`;
+$('titleIcon').innerHTML = ICONA;
+
+const MOTIVI = {
+  occupato: 'Lì c’è già un paletto o si incrocia.',
+  chiude: 'Così una pedina resterebbe senza strada.',
+  finiti: 'Hai finito i paletti.'
+};
+function aggiornaGiocatore(g) {
+  const fin = QD.vincitore(S), turno = fin === -1 && S.turno === g;
+  const el = $('pl' + g);
+  el.style.setProperty('--c', colore(g));
+  el.style.setProperty('--c-cella', mescola(colore(g), '#1B2540', .22));
+  el.classList.toggle('turno', turno);
+  el.classList.toggle('pensa', turno && pensa);
+  $('gn' + g).textContent = chiamata(g) + (P.modo === 1 && g === 1 ? ' · ' + LIVELLI.find(l => l[0] === P.liv)[1] : '');
+  const d = QD.distanza(S, g);
+  $('gs' + g).textContent = fin === g ? 'ha raggiunto il traguardo' : (turno && pensa ? 'pensa' : (d === 1 ? 'a 1 passo' : `a ${d} passi`));
+  $('pa' + g).innerHTML = Array.from({ length: QD.PALETTI }, (_, i) => `<i class="tacca${i >= S.w[g] ? ' usata' : ''}"></i>`).join('');
+  $('np' + g).textContent = S.w[g];
+}
+function aggiorna() {
+  applicaColori();
+  disegna();
+  const fin = QD.vincitore(S), g = S.turno, m = G.mosse.length, umano = puoiGiocare();
+  aggiornaGiocatore(0); aggiornaGiocatore(1);
+  // strumenti: Muovi / Paletto
+  const tm = $('toolMuovi'), tp = $('toolPaletto');
+  tm.style.setProperty('--c', colore(g)); tp.style.setProperty('--c', colore(g));
+  tm.setAttribute('aria-pressed', String(strumento === 'muovi'));
+  tp.setAttribute('aria-pressed', String(strumento === 'paletto'));
+  tm.disabled = !umano; tp.disabled = !umano || S.w[g] <= 0;
+  $('nPaletti').textContent = S.w[fin === -1 ? g : 0];
+  $('tools').hidden = fin !== -1;
+  // vittoria
+  $('win').hidden = fin === -1;
+  if (fin !== -1) {
+    const vinto0 = fin === 0;
+    const mosseVinc = fin === 0 ? Math.ceil(m / 2) : Math.floor(m / 2);
+    $('win').style.setProperty('--tw', colore(fin));
+    $('win').style.setProperty('--tw-cella', mescola(colore(fin), '#1B2540', .3));
+    $('winName').textContent = P.modo === 1 ? (vinto0 ? 'Hai vinto!' : 'Ha vinto il computer') : `Vince ${nomeColore(fin)}!`;
+    const paletti = QD.PALETTI - S.w[fin];
+    $('winSub').textContent = `${mosseVinc} ${mosseVinc === 1 ? 'mossa' : 'mosse'} · ${paletti} ${paletti === 1 ? 'paletto' : 'paletti'} messi`;
+  }
+  // azioni: Annulla sempre; Ruota e Conferma quando si sta mettendo un paletto
+  const inPaletto = umano && strumento === 'paletto';
+  $('azioni').classList.toggle('tre', inPaletto);
+  $('ruotaBtn').hidden = !inPaletto; $('confermaBtn').hidden = !inPaletto;
+  $('ruotaBtn').disabled = !fantasma;
+  const no = fantasma ? QD.motivoNo(S, g, fantasma.t, fantasma.r, fantasma.c) : 'nessuno';
+  $('confermaBtn').disabled = !fantasma || no !== null;
+  $('undoBtn').classList.toggle('off', m === 0);
+  // riga di stato
+  const st = $('status');
+  st.classList.remove('pronto', 'no');
+  const nomeG = P.modo === 1 ? 'te' : `<b style="color:${colore(g)}">${esc(nomeColore(g))}</b>`;
+  if (fin !== -1) st.textContent = 'Partita finita';
+  else if (pensa) st.innerHTML = `Il computer pensa…`;
+  else if (turnoComputer()) st.textContent = 'Tocca al computer';
+  else if (strumento === 'muovi') { st.classList.add('pronto'); st.innerHTML = `Tocca a ${nomeG}: tocca una casella illuminata`; }
+  else if (!fantasma) { st.classList.add('pronto'); st.innerHTML = `Tocca a ${nomeG}: tocca vicino alla fessura per il paletto`; }
+  else if (no) { st.classList.add('no'); st.textContent = MOTIVI[no] || ''; }
+  else { st.classList.add('pronto'); st.textContent = 'Paletto pronto: conferma o ruotalo'; }
+}
+
+/* ---------- Toccare la scacchiera ---------- */
+function puntoSvg(e) {
+  const pt = tv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(tv.getScreenCTM().inverse());
+}
+const limita = (v, a, b) => Math.max(a, Math.min(b, v));
+/* L'incrocio più vicino al punto; il paletto è orizzontale se il punto è più spostato di lato che in su o in giù */
+function slotDa(x, y) {
+  const o = CEL + GAP / 2;
+  const c = limita(Math.round((x - o) / PAS), 0, 7), r = limita(Math.round((y - o) / PAS), 0, 7);
+  const dx = x - (c * PAS + o), dy = y - (r * PAS + o);
+  return { t: Math.abs(dx) >= Math.abs(dy) ? 'h' : 'v', r, c };
+}
+let tocco = null;
+board.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button > 0) { tocco = null; return; }   // due dita insieme: non vale
+  tocco = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+board.addEventListener('pointerup', e => {
+  if (!tocco || tocco.id !== e.pointerId || !tv) return;
+  const lontano = Math.hypot(e.clientX - tocco.x, e.clientY - tocco.y) > 14;
+  tocco = null;
+  if (lontano) return;
+  const p = puntoSvg(e);
+  if (QD.vincitore(S) !== -1) return;
+  if (!puoiGiocare()) { if (pensa || turnoComputer()) toast('Aspetta: sta giocando il computer'); return; }
+  chiudiToast();
+  if (strumento === 'muovi') {
+    const c = limita(Math.floor((p.x + GAP / 2) / PAS), 0, 8), r = limita(Math.floor((p.y + GAP / 2) / PAS), 0, 8);
+    if (QD.mossePedone(S, S.turno).some(([rr, cc]) => rr === r && cc === c)) gioca({ t: 'm', r, c });
+  } else {
+    fantasma = slotDa(p.x, p.y);
+    aggiorna();
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (err) {}
+  }
+});
+board.addEventListener('pointercancel', () => { tocco = null; });
+board.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Giocare una mossa ---------- */
+function gioca(m) {
+  if (!QD.legale(S, m)) return;
+  chiudiToast();
+  G.mosse.push(QD.testo(m));
+  QD.fai(S, m);
+  strumento = 'muovi'; fantasma = null; nuovaMossa = true;
+  salva(); aggiorna();
+  nuovaMossa = false;
+  const fin = QD.vincitore(S);
+  if (fin !== -1) {
+    const w = $('win'); w.classList.remove('entra'); void w.offsetWidth; w.classList.add('entra');
+    if (navigator.vibrate) try { navigator.vibrate([30, 60, 30, 60, 80]); } catch (e) {}
+  } else {
+    if (navigator.vibrate && !turnoComputer() && P.modo === 2) try { navigator.vibrate(12); } catch (e) {}
+    pianifica();
+  }
+}
+
+/* ---------- Il computer ---------- */
+function storiaPosizioni() {      // impronte di tutte le posizioni già avvenute, per non girare a vuoto
+  const T = QD.nuovo(), out = [QD.chiave(T)];
+  for (const s of G.mosse) { QD.fai(T, QD.daTesto(s)); out.push(QD.chiave(T)); }
+  return out;
+}
+function pianifica() {
+  if (!turnoComputer() || pensa || !$('settings').hidden) return;
+  pensa = true; aggiorna();
+  const mio = ++gettone;
+  setTimeout(() => {
+    if (mio !== gettone) return;
+    const t0 = Date.now();
+    const r = QD.scegli(S, { livello: P.liv, rand: randInt, storia: storiaPosizioni() });
+    const resto = Math.max(0, PENSA_MIN - (Date.now() - t0));
+    setTimeout(() => {
+      if (mio !== gettone) return;
+      pensa = false;
+      if (r && turnoComputer()) gioca(r.m); else aggiorna();
+    }, resto);
+  }, 60);
+}
+function fermaComputer() { gettone++; pensa = false; }
+
+/* ---------- Strumenti e comandi ---------- */
+function usaStrumento(s) {
+  if (!puoiGiocare()) return;
+  chiudiToast();
+  if (s === 'paletto' && S.w[S.turno] <= 0) { toast('Hai finito i paletti'); return; }
+  strumento = s; if (s === 'muovi') fantasma = null;
+  aggiorna();
+}
+$('toolMuovi').addEventListener('click', () => usaStrumento('muovi'));
+$('toolPaletto').addEventListener('click', () => usaStrumento(strumento === 'paletto' ? 'muovi' : 'paletto'));
+$('ruotaBtn').addEventListener('click', () => {
+  if (!fantasma) return;
+  fantasma = { t: fantasma.t === 'h' ? 'v' : 'h', r: fantasma.r, c: fantasma.c };
+  aggiorna();
+});
+$('confermaBtn').addEventListener('click', () => {
+  if (!fantasma || !puoiGiocare()) return;
+  if (QD.motivoNo(S, S.turno, fantasma.t, fantasma.r, fantasma.c) !== null) return;
+  gioca({ t: fantasma.t, r: fantasma.r, c: fantasma.c });
+});
+
+/* Annulla: toglie l'ultima mossa; contro il computer toglie anche la sua risposta, così si torna a un proprio turno. */
+function annulla() {
+  if (!G.mosse.length) { toast('Nessuna mossa da annullare'); return; }
+  chiudiToast(); fermaComputer();
+  G.mosse.pop();
+  if (P.modo === 1) while (G.mosse.length % 2 === 1) G.mosse.pop();
+  S = QD.stato(G.mosse);
+  strumento = 'muovi'; fantasma = null;
+  salva(); aggiorna();
+  toast(P.modo === 1 ? 'Mossa annullata: tocca a te' : `Mossa annullata: tocca a ${nomeColore(S.turno)}`);
+  if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {}
+  pianifica();
+}
+function ricomincia() {
+  fermaComputer();
+  G = { mosse: [] }; S = QD.nuovo(); strumento = 'muovi'; fantasma = null;
+  salva(); aggiorna();
+}
+$('winNew').addEventListener('click', () => { ricomincia(); toast('Nuova partita'); });
+
+/* ---------- Tasti da tenere premuti ---------- */
+function tieniPremuto(btn, ms, azione, aiuto) {
+  let t = null, inizio = 0;
+  const via = () => { clearTimeout(t); t = null; btn.classList.remove('carica'); };
+  const parti = () => {
+    via(); inizio = Date.now();
+    btn.style.setProperty('--ms', ms + 'ms');
+    void btn.offsetWidth;
+    btn.classList.add('carica');
+    t = setTimeout(() => { via(); azione(); }, ms);
+  };
+  const lascia = () => {
+    if (!t) return;
+    const presto = Date.now() - inizio < ms;
+    via();
+    if (presto && aiuto) toast(aiuto);
+  };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button > 0) return; parti(); });
+  btn.addEventListener('pointerup', lascia);
+  btn.addEventListener('pointercancel', via);
+  btn.addEventListener('pointerleave', lascia);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); parti(); } });
+  btn.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') lascia(); });
+}
+tieniPremuto($('undoBtn'), ATTESA_ANNULLA, annulla, 'Per annullare tieni premuto finché la barra si riempie');
+tieniPremuto($('newBtn'), 800, () => { chiudiImpostazioni(); ricomincia(); toast('Nuova partita'); }, 'Tieni premuto per ricominciare la partita');
+
+/* ---------- Avvisi ---------- */
+let toastT = null;
+function toast(msg) {
+  $('toastText').textContent = msg;
+  $('toast').hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(chiudiToast, 2600);
+}
+function chiudiToast() { clearTimeout(toastT); $('toast').hidden = true; }
+
+/* ---------------------------------------------------------------------
+   IMPOSTAZIONI
+   ------------------------------------------------------------------- */
+function renderImpostazioni() {
+  document.querySelectorAll('#modoSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === P.modo)));
+  $('livBox').hidden = P.modo !== 1;
+  $('livSeg').innerHTML = LIVELLI.map(([k, n, d]) => `<button data-l="${k}" aria-pressed="${k === P.liv}">${n}<small>${d}</small></button>`).join('');
+  $('colBox').innerHTML = [0, 1].map(g => {
+    const altro = P.col[1 - g];
+    const titolo = P.modo === 1 ? (g === 0 ? 'Tu (in basso)' : 'Computer (in alto)') : (g === 0 ? 'Giocatore in basso' : 'Giocatore in alto');
+    return `<h4 style="--c:${colore(g)}"><i></i>${titolo}</h4><div class="sw">` + COLORI.map(([id, nome, hex]) =>
+      `<button data-g="${g}" data-k="${id}" aria-pressed="${P.col[g] === id}" aria-label="${nome}"${id === altro ? ' disabled' : ''} style="--c:${hex}"><i></i><span>${nome}</span></button>`).join('') + '</div>';
+  }).join('');
+}
+function apriImpostazioni() { renderImpostazioni(); $('settings').hidden = false; }
+function chiudiImpostazioni() { $('settings').hidden = true; if (turnoComputer() && !pensa) pianifica(); }
+$('setBtn').addEventListener('click', apriImpostazioni);
+$('setDone').addEventListener('click', chiudiImpostazioni);
+$('settings').addEventListener('click', e => { if (e.target === $('settings')) chiudiImpostazioni(); });
+$('modoSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  const m = +b.dataset.m; if (m === P.modo) return;
+  P.modo = m; fermaComputer(); strumento = 'muovi'; fantasma = null;
+  salva(); aggiorna(); renderImpostazioni();   // la partita resta com'è: chi gioca in alto cambia soltanto
+});
+$('livSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  P.liv = b.dataset.l; salva(); aggiorna(); renderImpostazioni();
+});
+$('colBox').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+  P.col[+b.dataset.g] = b.dataset.k; salva(); aggiorna(); renderImpostazioni();   // la partita resta com'è
+});
+/* Reset: impostazioni di base e partita nuova; va toccato due volte entro 3 secondi */
+let resetT = null;
+$('resetBtn').addEventListener('click', () => {
+  const b = $('resetBtn');
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed'); b.textContent = 'Sicuro? Tocca ancora';
+    clearTimeout(resetT); resetT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset'; }, 3000);
+    return;
+  }
+  clearTimeout(resetT); b.classList.remove('armed'); b.textContent = 'Reset';
+  P = pulisciPref(null); ricomincia(); renderImpostazioni(); toast('Tutto come all’inizio');
+});
+
+/* ---------------------------------------------------------------------
+   REGOLAMENTO (si aggiorna con i colori scelti)
+   ------------------------------------------------------------------- */
+function renderRegole() {
+  const T = g => `<span class="g${g}">${esc(P.modo === 1 ? (g === 0 ? 'la tua pedina' : 'quella del computer') : nomeColore(g))}</span>`;
+  const A = QD.nuovo(); A.r[0] = 4; A.c[0] = 4; A.r[1] = 3; A.c[1] = 4;
+  const B = QD.nuovo(); B.r[0] = 4; B.c[0] = 4; B.r[1] = 3; B.c[1] = 4; B.H[2 * 8 + 3] = 1;
+  const muriB = { h23: 1 };
+  const schemaA = svgScacchiera(A, { ritaglia: [1, 2, 5, 6], dest: QD.mossePedone(A, 0) });
+  const schemaB = svgScacchiera(B, { ritaglia: [1, 2, 5, 6], dest: QD.mossePedone(B, 0), muriDi: muriB });
+  $('rulesBody').innerHTML = `
+    <h3>Obiettivo</h3>
+    <p>Porta la tua pedina dalla tua riga di partenza fino alla riga opposta, quella segnata dalla striscia del tuo colore. Vince chi ci arriva per primo.</p>
+    <p>${P.modo === 1 ? 'Tu parti in basso e devi arrivare in alto; il computer fa il contrario.' : `${T(0)} parte in basso e arriva in alto, ${T(1)} fa il contrario.`} Si comincia dal basso e poi si alterna.</p>
+
+    <h3>Il tuo turno</h3>
+    <p>Fai <b>una cosa sola</b>: muovi la pedina di una casella, oppure metti un paletto per allungare la strada dell’avversario.</p>
+    <ul>
+      <li>La pedina va in su, in giù, a destra o a sinistra, mai in diagonale e mai attraverso un paletto.</li>
+      <li>Ognuno ha <b>10 paletti</b>. Una volta messi non si spostano e non si tolgono.</li>
+    </ul>
+
+    <h3>Salti</h3>
+    <p>Se la pedina avversaria è accanto alla tua puoi <b>scavalcarla</b>, andando a finire subito dietro di lei.</p>
+    <div class="schema">${schemaA}</div>
+    <p class="didas">I punti mostrano dove può andare la pedina in basso: oltre all’avversario c’è il salto dritto.</p>
+    <p>Se dietro l’avversario c’è un paletto o il bordo, il salto dritto non si può fare: puoi mettere la pedina <b>in diagonale</b>, accanto a lui, purché in mezzo non ci sia un paletto.</p>
+    <div class="schema">${schemaB}</div>
+    <p class="didas">Con il paletto dietro, restano le due diagonali.</p>
+
+    <h3>Paletti</h3>
+    <p>Un paletto è lungo due caselle e blocca il passaggio dall’una all’altra su entrambe. Non si possono mettere uno sopra l’altro né incrociati.</p>
+    <div class="attenzione">Non puoi <b>chiudere del tutto la strada</b> a nessuna delle due pedine: a tutte e due deve restare almeno un percorso fino al traguardo. L’app non ti lascia fare un paletto che la chiude e ti dice perché.</div>
+
+    <h3>Come si usa l’app</h3>
+    <ul>
+      <li><b>Muovi</b>: tocca una delle caselle illuminate.</li>
+      <li><b>Paletto</b>: tocca vicino alla fessura dove lo vuoi; compare l’anteprima. <b>Ruota</b> lo gira (orizzontale o verticale), <b>Metti il paletto</b> lo mette. Se l’anteprima è rossa, lì non si può.</li>
+      <li><b>Annulla</b>: tieni premuto. Contro il computer toglie la sua risposta e la tua mossa.</li>
+      <li>«a N passi» è la strada più corta che manca a ognuno, paletti compresi.</li>
+      <li>Nell’<b>ingranaggio</b>: 1 o 2 giocatori, livello del computer, colori e <b>Ricomincia</b>.</li>
+      <li>La partita resta salvata sul telefono anche se chiudi la pagina.</li>
+    </ul>`;
+}
+$('rulesBtn').addEventListener('click', () => { renderRegole(); $('rules').hidden = false; $('rules').querySelector('.sheet').scrollTop = 0; });
+const chiudiRegole = () => { $('rules').hidden = true; };
+$('rulesX').addEventListener('click', chiudiRegole);
+$('rulesDone').addEventListener('click', chiudiRegole);
+$('rules').addEventListener('click', e => { if (e.target === $('rules')) chiudiRegole(); });
+
+/* Tornando sulla pagina dopo un po' il computer può dover ancora rispondere */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && turnoComputer() && !pensa) pianifica(); });
+
+salva();
+aggiorna();
+pianifica();
+</script>
+<script src="../../comune/app.js"></script>
+</body>
+</html>

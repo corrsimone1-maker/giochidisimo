@@ -52,7 +52,7 @@ a ogni modifica pubblicata** (nello stesso commit; è partito dal numero dei com
 Categorie in `giochi.js`:
 - `carte` (Dichiarare, Pegno, Tresette, Conta Monete);
 - `contapunti` (con `diretto: true`: la carta della home apre subito il gioco);
-- `giochi` (Impostore, Lupus, Perudo, Hex ad Aste, Claude Machine, MENTAL, ALIBI, Traccia, GRAVITÀ);
+- `giochi` (Impostore, Lupus, Perudo, Hex ad Aste, Quoridor, Claude Machine, MENTAL, ALIBI, Traccia, GRAVITÀ);
 - `altro` (Poker, 7 Wonders, Chi inizia, In fronte; ha `unita: ['app/gioco','app/giochi']`, quindi la carta dice «n app/giochi»).
 - `expansions` (Secret Hitler: Dossier, Camel Up: Economics, Nome in Codice: Double Agents, 7 Wonders: Secret Societies; carta «Expansions» con il fascicolo «Riservato», `unita: ['espansione','espansioni']`).
 
@@ -201,7 +201,8 @@ precedente; serve a volpe, domatore e cavaliere). Opzione «Di chi muore si scop
      7 Wonders rosa aranciato color tramonto `#FF8A70`, Chi inizia blu `#3A78E0`, In fronte argento `#C3CAD5`,
      Dossier turchese acceso `#08E8DE`, Hex ad Aste blu elettrico `#006BFF`, Camel Up: Economics sabbia calda `#C8A273`,
      Nome in Codice: Double Agents verde acido `#B7E449`, 7 Wonders: Secret Societies porpora `#9B4DDB`, Claude Machine arancione Claude `#D97757`,
-     ALIBI giallo evidenziatore `#F2D21B`, MENTAL verde menta `#3DDCA0`, Traccia crema della linea `#FFE9BD`, GRAVITÀ azzurro cielo `#4FC3F7`);
+     ALIBI giallo evidenziatore `#F2D21B`, MENTAL verde menta `#3DDCA0`, Traccia crema della linea `#FFE9BD`, GRAVITÀ azzurro cielo `#4FC3F7`,
+     Quoridor legno noce `#B8804A`: scelto da Claude, da confermare con Simo);
    - `filo` (facoltativo): un filo sottile sul lato interno della striscia, per i colori troppo scuri sul fondo;
    - `extra` se la pagina carica altri file, così funzionano anche offline;
    - `dati` con tutte le chiavi che il gioco salva sul telefono (nomi, squadre, impostazioni, partita), tranne gli
@@ -237,6 +238,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-contapunti`, `gds-chiinizia`, `gds-perudo`, `gds-contamonete`;
   - `gds-infronte` (`modo`, i testi `una` e `piu`, le opzioni `maiuscolo`, `mescola`, `capovolto` e `giro`: `{ firma, ordine, i }`, a che parola si è con «Più parole»);
   - `gds-hex` (impostazioni: `n`, `colori`, `mazzo`), `gds-hex-partita` (`n`, `mosse: [[casella, squadra], ...]`, `sel`, `gettone`);
+  - `gds-quoridor` (impostazioni: `modo` 1|2, `liv`, `col`: i due colori), `gds-quoridor-partita` (`mosse`: elenco di testi come `m74`, `h35`, `v15`);
   - `gds-dossier` (impostazioni), `gds-dossier-partita` (partita in corso, segreti compresi), `gds-dossier-storico` (risultati, per bilanciare);
   - `gds-camelup` (impostazioni e chi inizia), `gds-camelup-partita` (partita: eventi e sequenze dei dadi, segreti compresi), `gds-camelup-storico` (risultati, per bilanciare);
   - `gds-codenames` (`cfg` e `primo`), `gds-codenames-partita` (partita: mappa segreta ed eventi), `gds-codenames-storico` (risultati, per bilanciare);
@@ -749,6 +751,42 @@ da sola chi muove; dopo ogni pedina torna su «Chi ha vinto l'asta?».
 - Il regolamento sta in `renderRegole()` e segue colori e mazzo scelti: se cambi una meccanica, aggiornalo lì.
 - **Verifica:** se tocchi la geometria, controlla che le adiacenze ricavate dai poligoni disegnati (due vertici in comune)
   coincidano con `vicini()` e che su scacchiere piene a caso ci sia sempre esattamente un vincitore.
+
+### Quoridor → `giochi/quoridor/`
+
+Chiesto da Simo il 20/12/2026 («o muovi la pallina o metti il paletto, devi raggiungere l'altra estremità»): **il primo gioco con
+giocatore contro computer**. Si sceglie **1 giocatore** (contro il computer, in alto) oppure **2 giocatori** (stesso telefono)
+nell'**ingranaggio**, che ha anche il livello del computer (Facile, Medio, Difficile), i **colori** dei due giocatori (otto, mai uguali), **Ricomincia**
+(tenendo premuto) e Reset (due tocchi). Tema notte di tutta l'app (blu notte, oro `#D8A84A`); i giocatori di base sono oro (in basso, muove
+per primo) e turchese. Le strisce colorate sopra e sotto la scacchiera dicono dove deve arrivare ognuno: la striscia del **proprio** colore.
+- **Regole:** scacchiera 9×9, 10 paletti a testa, un'azione a turno (un passo, oppure un paletto). Salti dritti sopra l'avversario e,
+  se dietro c'è un paletto o il bordo, diagonali (solo se in mezzo non c'è un paletto). Paletti da due caselle, mai sovrapposti né
+  incrociati, mai tali da chiudere del tutto la strada a **una** delle due pedine (le pedine non contano nel controllo). Niente patta:
+  chi arriva alla riga opposta vince subito.
+- **`motore.js`** (`self.QD`, anche `require`, in `extra`): tutta la logica e il computer, senza pagina. Stato `{ r, c, w, H, V, turno, n }`;
+  paletti `H[r·8 + c]` (orizzontale tra le righe r e r+1, sulle colonne c e c+1) e `V[r·8 + c]`. Mosse `{ t: 'm'|'h'|'v', r, c }`, scritte
+  come testo (`m74`, `h35`) nella partita salvata: **si rigioca da capo a ogni apertura** (`QD.stato`) e una partita con una mossa non
+  legale si scarta tutta. Funzioni: `mossePedone`, `muroLegale`/`motivoNo` (`occupato`, `chiude`, `finiti`), `distanza` (passi minimi, −1 se chiuso),
+  `percorso`, `fai`/`disfai`, `chiave` (impronta di una posizione), `scegli` (il computer).
+- **Il computer** (`QD.scegli(S, { livello, storia, rand, ms })`): negamax con alfa-beta e approfondimento progressivo entro un tempo massimo
+  (`ms`). Valuta `(passi dell'avversario − miei passi)·10 + (miei paletti − suoi)·6`. Dei paletti prova solo quelli che toccano il **percorso più
+  breve** dell'avversario e allungano davvero la sua strada (gli altri non possono servire), ordinati per guadagno. `storia` (le impronte delle
+  posizioni già avvenute) serve a **non girare a vuoto**: due computer senza storia si rincorrevano avanti e indietro per sempre. Livelli in `LIVELLI`:
+  Facile profondità 1 con `tolleranza` 12 (sceglie a caso tra le mosse quasi buone, così sbaglia), Medio 2, Difficile 5 entro 1,1 s
+  (su 30 partite per coppia: Medio batte Facile ~85%, Difficile batte Medio ~60–67% e Facile ~70%; oltre la profondità 4–5 non si vede più
+  un miglioramento: il limite è la valutazione, non la ricerca). Nella pagina il
+  computer aspetta almeno 650 ms prima di muovere (si deve vedere cosa fa) e non gioca con l'ingranaggio aperto.
+  I livelli sono stati scelti con `node prove/quoridor.bilanciamento.js` (vittorie tra livelli e contro un «corridore» che non mette paletti).
+- **Pagina:** scacchiera SVG con caselle e fessure (`CEL`, `GAP`, `PAS`); le caselle dove si può andare si illuminano con un puntino, si tocca una.
+  «Paletto»: si tocca vicino all'incrocio e compare l'**anteprima** (orizzontale se il tocco è più di lato che in su o in giù); **Ruota** la gira,
+  **Metti il paletto** la conferma; se non si può, l'anteprima è rossa e la riga in alto dice perché. Le tacche accanto al nome sono i paletti
+  rimasti e «a N passi» è la strada più corta di ognuno. **Annulla** (tenendo premuto): contro il computer toglie la sua risposta **e** la tua mossa,
+  in due una sola; anche a partita finita. Due dita e trascinamenti non contano come tocco.
+- **Prove:** `node prove/quoridor.test.js` (motore contro un riferimento scritto da zero con i paletti come segmenti sulla griglia, su 400 partite a caso;
+  salti, paletti, salvataggio, computer: sempre mosse legali, vince subito, para, tempo, partite che finiscono); nel browser
+  `prove/quoridor.pagina.test.js` (serve `python3 -m http.server 8765`; tocchi veri, paletti non permessi, annulla, 2 giocatori, vittoria,
+  ingranaggio, impaginazione su 5 misure di telefono; `SCATTI=cartella`). Se cambi una regola o il computer, aggiungi un caso.
+- Il regolamento sta in `renderRegole()`: se cambi una meccanica, aggiornalo lì.
 
 ### Claude Machine → `giochi/machine/`
 
