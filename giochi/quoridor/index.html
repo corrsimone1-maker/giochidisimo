@@ -59,24 +59,25 @@ button:disabled{cursor:default}
 
 /* Blocco centrale: giocatore in alto, scacchiera, giocatore in basso, tutti della stessa larghezza e centrati nello spazio libero.
    --pl è lo spazio che prende una scheda giocatore (altezza + margine). */
-.mid{--pl:52px;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mid{--pl:44px;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .mid > *{width:min(calc(100cqw - 24px),calc(100cqh - 2 * var(--pl) - 4px))}
 
-/* I due giocatori: nome, passi che mancano e paletti rimasti */
-.giocatore{flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;height:46px;border-radius:14px;border:2px solid transparent;
-  background:var(--night-2);transition:border-color .18s,box-shadow .18s,background .18s}
-.giocatore.turno{border-color:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.05),0 6px 22px -8px var(--c);background:linear-gradient(100deg,var(--c-cella),var(--night-2) 70%)}
-.giocatore .pallina{flex:none;width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px rgba(255,255,255,.14)}
-.giocatore .gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.giocatore .gn{font-family:var(--display);font-weight:800;font-size:17px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.giocatore .gs{font-size:12px;font-weight:700;color:var(--muted);line-height:1.1;white-space:nowrap}
+/* I due giocatori: una riga leggera con nome, passi che mancano e paletti rimasti */
+.giocatore{flex:none;display:flex;align-items:center;gap:9px;padding:0 12px;height:38px;border-radius:12px;border:1px solid var(--line);background:transparent;transition:border-color .2s,background .2s}
+.giocatore.turno{border-color:var(--c-bordo);background:linear-gradient(100deg,var(--c-cella),transparent 70%)}
+.giocatore .pallina{flex:none;width:13px;height:13px;border-radius:50%;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.22);opacity:.8;transition:box-shadow .2s,opacity .2s}
+.giocatore.turno .pallina{opacity:1;box-shadow:inset 0 -2px 0 rgba(0,0,0,.22),0 0 0 3px var(--c-alone)}
+.giocatore .gt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden}
+.giocatore .gn{font-family:var(--display);font-weight:700;font-size:15.5px;line-height:1.1;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.giocatore.turno .gn{color:var(--text)}
+.giocatore .gs{flex:none;font-size:12px;font-weight:600;color:var(--muted);opacity:.85;white-space:nowrap}
 .giocatore.pensa .gs::after{content:'';display:inline-block;width:1.2em;text-align:left;animation:punti 1.1s steps(4,end) infinite}
 @keyframes punti{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
-.giocatore .paletti{flex:none;display:flex;align-items:center;gap:3px}
-.giocatore .tacca{width:5px;height:20px;border-radius:2.5px;background:var(--c);transition:opacity .2s,transform .2s}
-.giocatore .tacca.usata{opacity:.16;transform:scaleY(.72)}
-.giocatore .np{flex:none;min-width:20px;text-align:right;font-family:var(--display);font-weight:800;font-size:19px;color:var(--text)}
-#pl1{margin-bottom:6px} #pl0{margin-top:6px}
+.giocatore .paletti{flex:none;display:flex;align-items:center;gap:2.5px}
+.giocatore .tacca{width:3px;height:13px;border-radius:1.5px;background:var(--c);opacity:.85;transition:opacity .2s,transform .2s}
+.giocatore .tacca.usata{opacity:.14;transform:scaleY(.7)}
+.giocatore .np{flex:none;min-width:16px;text-align:right;font-family:var(--display);font-weight:700;font-size:15px;color:var(--muted)}
+#pl1{margin-bottom:5px} #pl0{margin-top:5px}
 
 /* Scacchiera */
 .board{position:relative;flex:none;aspect-ratio:1/1}
@@ -84,14 +85,14 @@ button:disabled{cursor:default}
 
 /* Disegno della scacchiera (vale anche per gli schemi del regolamento) */
 .plancia{fill:var(--piastra);stroke:rgba(232,226,212,.09);stroke-width:.3}
-.striscia{opacity:.95}
+.striscia{opacity:.8}
 .s0{fill:var(--p0)} .s1{fill:var(--p1)}
 .cella{fill:var(--cella);transition:fill .15s}
 .cella.t0{fill:var(--p0-cella)} .cella.t1{fill:var(--p1-cella)}
 .cella.dest{fill:var(--dest)}
-.nodo{fill:#97A3BA;opacity:.4}
+.nodo{fill:#97A3BA;opacity:.35}
 .punto{pointer-events:none}
-.punto circle{fill:var(--c);opacity:.95}
+.punto circle{fill:var(--c);opacity:.9}
 .punto.sub circle{opacity:.0}
 .muro .corpo{fill:var(--c)}
 .muro .luce{fill:rgba(255,255,255,.34)}
@@ -100,13 +101,15 @@ button:disabled{cursor:default}
 .muro.nuova{animation:pop .26s cubic-bezier(.2,.9,.3,1.2);transform-box:fill-box;transform-origin:center}
 @keyframes pop{from{transform:scale(.4,.4);opacity:0}}
 .fantasma .corpo{fill:var(--c);fill-opacity:.55;stroke:var(--c);stroke-width:.35;stroke-dasharray:1.1 .8}
-.fantasma.no .corpo{fill:#E5493D;fill-opacity:.45;stroke:#F0A49A}
+.fantasma.no .corpo{fill:#C9594F;fill-opacity:.45;stroke:#E9A59E}
 .ped{transition:transform .24s cubic-bezier(.3,.8,.3,1)}
 .ped .alone{fill:var(--c);opacity:0;transition:opacity .2s}
 .ped.turno .alone{opacity:.28;animation:respira 1.8s ease-in-out infinite}
 @keyframes respira{50%{opacity:.1}}
 .ped .corpo{fill:var(--c)}
-.ped .orlo{fill:none;stroke:rgba(0,0,0,.45);stroke-width:.3}
+.ped .orlo{fill:none;stroke:rgba(0,0,0,.4);stroke-width:.3}
+.ped .om{fill:rgba(0,0,0,.34)}
+.ped .anello{fill:none;stroke:rgba(255,255,255,.3);stroke-width:.28}
 .ped .ult{fill:#FFF8EA;opacity:.92}
 .ped.vince .alone{opacity:.55;animation:none}
 .ped.vince .orlo{stroke:#FFF8EA;stroke-width:.45}
@@ -114,37 +117,37 @@ button:disabled{cursor:default}
 
 /* Comandi in basso */
 .ctrl{padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tool{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 10px;border-radius:15px;border:2px solid var(--line);background:var(--night-2);
-  font-family:var(--display);font-weight:800;font-size:20px;color:var(--muted);transition:background .15s,color .15s,border-color .15s,box-shadow .15s,opacity .15s}
-.tool .n{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--night-3);font-size:15px;color:var(--text)}
-.tool svg{width:22px;height:22px;flex:none}
-.tool[aria-pressed="true"]{border-color:var(--c);color:var(--ink);background:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.1),0 8px 26px -6px var(--c)}
-.tool[aria-pressed="true"] .n{background:rgba(14,20,36,.2);color:var(--ink)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:13px;background:var(--night-3);border:1px solid var(--line)}
+.tool{display:flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 10px;border-radius:10px;border:0;background:transparent;font-family:var(--ui);font-weight:700;font-size:14.5px;color:var(--muted);
+  transition:background .18s,color .18s,box-shadow .18s,opacity .15s}
+.tool svg{width:17px;height:17px;flex:none;transition:color .18s}
+.tool .n{min-width:18px;padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.06);text-align:center;font-size:12.5px;font-weight:700;color:var(--muted)}
+.tool[aria-pressed="true"]{background:var(--night-2);color:var(--text);box-shadow:0 0 0 1px var(--c-bordo),0 3px 10px -4px rgba(0,0,0,.6)}
+.tool[aria-pressed="true"] svg{color:var(--c)}
 .tool:disabled{opacity:.38}
-.azioni{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
-.azioni.tre{grid-template-columns:.95fr .85fr 1.5fr}
-.btn{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:52px;padding:0 10px;
-  border-radius:14px;border:1px solid var(--line);background:var(--night-2);font-weight:800;font-size:15.5px;line-height:1.15;text-align:center}
+.azioni{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.azioni.tre .btn.primary{flex:1}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:transparent;
+  font-weight:700;font-size:14px;line-height:1;color:var(--muted)}
+.btn svg{width:16px;height:16px;flex:none}
 .btn small{font-size:11.5px;font-weight:700;color:var(--muted)}
-.btn .lbl{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px}
+.btn .lbl{position:relative;display:inline-flex;align-items:center;gap:6px}
 .btn.off,.btn:disabled{opacity:.38}
-.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink)}
-.btn.primary:disabled{opacity:.38}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
 /* Tasto da tenere premuto: la barra si riempie, se lasci prima torna indietro */
 .hold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-.hold .fill{position:absolute;inset:0;background:rgba(216,168,74,.42);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
+.hold .fill{position:absolute;inset:0;background:rgba(216,168,74,.34);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
 .hold.carica .fill{transform:scaleX(1);transition:transform var(--ms,900ms) linear}
 
-.win{display:flex;align-items:center;justify-content:space-between;gap:12px;height:66px;padding:0 10px 0 16px;border-radius:16px;
-  border:2px solid var(--tw);background:linear-gradient(100deg,var(--tw-cella),var(--night-2) 75%);box-shadow:0 10px 30px -10px var(--tw)}
+.win{display:flex;align-items:center;justify-content:space-between;gap:12px;height:54px;padding:0 8px 0 14px;border-radius:14px;
+  border:1px solid var(--tw);background:linear-gradient(100deg,var(--tw-cella),transparent 80%)}
 .win .wt{min-width:0}
-.win .wn{font-family:var(--display);font-weight:800;font-size:25px;line-height:1;color:var(--tw);white-space:nowrap}
-.win .ws{margin-top:4px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-.win button{flex:none;height:46px;padding:0 14px;border-radius:12px;border:0;background:var(--gold);color:var(--ink);font-weight:800;font-size:15px}
+.win .wn{font-family:var(--display);font-weight:800;font-size:21px;line-height:1;color:var(--tw);white-space:nowrap}
+.win .ws{margin-top:4px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.win button{flex:none;height:36px;padding:0 14px;border-radius:11px;border:0;background:var(--gold);color:var(--ink);font-weight:800;font-size:14px}
 .win.entra{animation:vince .5s cubic-bezier(.2,.9,.3,1.2)}
-@keyframes vince{from{opacity:0;transform:translateY(10px) scale(.96)}}
-.win + .azioni{margin-top:10px}
+@keyframes vince{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.win + .azioni{margin-top:8px}
 
 .toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;width:max-content;max-width:92vw;
   padding:10px 12px 10px 16px;border-radius:12px;background:#ECE7DC;color:#1A1F2B;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.45)}
@@ -163,20 +166,22 @@ button:disabled{cursor:default}
 .reset.armed{color:#F0A49A}
 .seg{display:grid;gap:6px}
 .seg.c3{grid-template-columns:repeat(3,1fr)} .seg.c2{grid-template-columns:1fr 1fr}
-.seg button{height:50px;padding:0 6px;border-radius:11px;border:1px solid var(--line);background:var(--night-3);font-weight:800;font-size:15px}
+.seg button{height:44px;padding:0 6px;border-radius:11px;border:1px solid var(--line);background:var(--night-3);font-weight:800;font-size:15px}
 .seg button small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
 .seg button[aria-pressed="true"]{border-color:var(--gold);background:#2A2C33;box-shadow:inset 0 0 0 1px var(--gold)}
 .col h4{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:14px;font-weight:800;color:var(--text)}
 .col h4 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px rgba(255,255,255,.16)}
 .col h4:first-child{margin-top:0}
 .sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.sw button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--night-3);font-weight:700;font-size:13.5px}
+.sw button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--night-3);font-weight:700;font-size:13.5px}
 .sw button i{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .sw button[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#2A2C33}
 .sw button:disabled{opacity:.3}
 @media (max-width:360px){.sw button span{display:none}}
 .rowb{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:22px}
-.rowb .btn{height:50px}
+.rowb .btn{height:46px;font-size:15px}
+.rowb .lbl{flex-direction:column;gap:1px}
+.rowb .btn small{display:block}
 
 /* Regolamento */
 .rules h3{margin:22px 0 6px;font-family:var(--display);font-size:19px;font-weight:800;color:var(--gold)}
@@ -196,10 +201,10 @@ button:disabled{cursor:default}
   .top{padding-top:max(4px,env(safe-area-inset-top))}
   .back,.linkbtn{padding-top:6px;padding-bottom:6px}
   .status{min-height:22px;font-size:14px}
-  .mid{--pl:43px}
-  .giocatore{height:40px} .giocatore .tacca{height:16px} .giocatore .gn{font-size:15.5px} #pl1{margin-bottom:3px} #pl0{margin-top:3px}
+  .mid{--pl:38px}
+  .giocatore{height:34px} .giocatore .gn{font-size:14.5px} #pl1{margin-bottom:4px} #pl0{margin-top:4px}
   .ctrl{padding-top:6px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-  .tool{height:46px;font-size:18px} .azioni{margin-top:8px} .btn{height:46px} .win{height:56px} .win .wn{font-size:22px} .win button{height:40px}
+  .tool{height:32px} .azioni{margin-top:6px} .btn{height:32px} .win{height:48px} .win .wn{font-size:19px} .win button{height:32px} .rowb .btn{height:42px}
 }
 @media (prefers-reduced-motion:reduce){
   .muro.nuova,.win.entra,.ped.turno .alone,.giocatore.pensa .gs::after{animation:none}
@@ -215,7 +220,7 @@ button:disabled{cursor:default}
     <h1 class="title"><svg viewBox="0 0 48 48" aria-hidden="true" id="titleIcon"></svg><span>Quoridor</span></h1>
     <div class="links">
       <button class="linkbtn" id="rulesBtn">Come si gioca</button>
-      <button class="gear" id="setBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+      <button class="gear" id="setBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
     </div>
   </div>
 
@@ -243,12 +248,12 @@ button:disabled{cursor:default}
       <button id="winNew">Rigioca</button>
     </div>
     <div class="tools" id="tools">
-      <button class="tool" id="toolMuovi" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2"/></svg>Muovi</button>
-      <button class="tool" id="toolPaletto" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 12h17"/><path d="M3.5 12h17" stroke-width="5.2" opacity=".28"/></svg>Paletto<span class="n" id="nPaletti">10</span></button>
+      <button class="tool" id="toolMuovi" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.3" r="2.9"/><path d="M9.5 11.4h5M10.4 11.4c-.2 2.7-1.2 4.5-2.9 6.4h9c-1.7-1.9-2.7-3.7-2.9-6.4M6.2 20.4h11.6"/></svg>Muovi</button>
+      <button class="tool" id="toolPaletto" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9.7" width="18" height="4.6" rx="2.3" fill="currentColor" fill-opacity=".28"/><path d="M3.6 5h6M14.4 5h6M3.6 19h6M14.4 19h6" opacity=".55"/></svg>Paletto<span class="n" id="nPaletti">10</span></button>
     </div>
     <div class="azioni" id="azioni">
-      <button class="btn hold" id="undoBtn"><span class="fill"></span><span class="lbl">Annulla<small>tieni premuto</small></span></button>
-      <button class="btn" id="ruotaBtn" hidden><span class="lbl">Ruota<small>↔ ↕</small></span></button>
+      <button class="btn hold" id="undoBtn" title="Tieni premuto"><span class="fill"></span><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4.5 10.5 9 15"/><path d="M5 10.5h8.5a5 5 0 0 1 0 10H11"/></svg>Annulla</span></button>
+      <button class="btn" id="ruotaBtn" hidden><span class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 0-2.3 5.4"/><path d="M19.8 5.5v5.3h-5.3"/></svg>Ruota</span></button>
       <button class="btn primary" id="confermaBtn" hidden>Metti il paletto</button>
     </div>
   </div>
@@ -307,8 +312,8 @@ const $ = id => document.getElementById(id);
    ===================================================================== */
 const KEY = 'gds-quoridor', KEYP = 'gds-quoridor-partita';
 const COLORI = [
-  ['oro', 'Oro', '#E8C24A'], ['turchese', 'Turchese', '#22BFC8'], ['rosso', 'Rosso', '#E5493D'], ['arancio', 'Arancio', '#F0913A'],
-  ['rosa', 'Rosa', '#EE6EA7'], ['verde', 'Verde', '#3DBE79'], ['lilla', 'Lilla', '#B39DF0'], ['avorio', 'Avorio', '#ECE7DC']
+  ['rosso', 'Rosso', '#C9594F'], ['blu', 'Blu', '#5C8FD6'], ['oro', 'Oro', '#DDB75A'], ['turchese', 'Turchese', '#3DB4BC'],
+  ['rosa', 'Rosa', '#DB7BA3'], ['verde', 'Verde', '#4FB586'], ['lilla', 'Lilla', '#B39DF0'], ['avorio', 'Avorio', '#E4DFD2']
 ];
 const COL = {}; for (const [id, nome, hex] of COLORI) COL[id] = { nome, hex };
 const LIVELLI = [
@@ -316,7 +321,7 @@ const LIVELLI = [
   ['medio', 'Medio', 'gioca bene'],
   ['difficile', 'Difficile', 'ragiona a fondo']
 ];
-const DEF = { modo: 1, liv: 'medio', col: ['oro', 'turchese'] };
+const DEF = { modo: 1, liv: 'medio', col: ['rosso', 'blu'] };
 const ATTESA_ANNULLA = 900;    // millisecondi da tenere premuto «Annulla»
 const PENSA_MIN = 650;         // il computer non risponde prima di così, altrimenti non si vede cos'ha fatto
 
@@ -387,7 +392,7 @@ const f3 = v => String(Math.round(v * 1000) / 1000);
 const centro = (r, c) => [c * PAS + CEL / 2, r * PAS + CEL / 2];
 /* Rettangolo di un paletto: copre due caselle e la fessura in mezzo, un po' più spesso della fessura per vedersi bene */
 function rettMuro(t, r, c) {
-  const sp = GAP + 0.8;
+  const sp = GAP + 0.4;
   return t === 'h'
     ? { x: c * PAS - 0.2, y: r * PAS + CEL + GAP / 2 - sp / 2, w: 2 * CEL + GAP + 0.4, h: sp }
     : { x: c * PAS + CEL + GAP / 2 - sp / 2, y: r * PAS - 0.2, w: sp, h: 2 * CEL + GAP + 0.4 };
@@ -402,7 +407,7 @@ function svgMuro(t, r, c, g, classe) {
 function svgPedina(g, r, c, id, extra) {
   const [x, y] = centro(r, c);
   return `<g class="ped p${g}${extra || ''}" data-g="${g}" style="--c:var(--p${g});transform:translate(${f3(x)}px,${f3(y)}px)">
-    <circle class="alone" r="5.5"/><circle class="corpo" r="3.9"/><circle r="3.9" fill="url(#${id})"/><circle class="orlo" r="3.9"/><circle class="ult" r=".7" opacity="0"/></g>`;
+    <circle class="alone" r="5.4"/><ellipse class="om" cy="1.1" rx="3.7" ry="3.5"/><circle class="corpo" r="3.7"/><circle r="3.7" fill="url(#${id})"/><circle class="anello" r="2.3"/><circle class="orlo" r="3.7"/><circle class="ult" r=".6" opacity="0"/></g>`;
 }
 
 let uid = 0;
@@ -424,7 +429,7 @@ function svgScacchiera(St, opz = {}) {
     if (St.H[r * 8 + c]) muri += svgMuro('h', r, c, (opz.muriDi && opz.muriDi['h' + r + c]) || 0);
     if (St.V[r * 8 + c]) muri += svgMuro('v', r, c, (opz.muriDi && opz.muriDi['v' + r + c]) || 0);
   }
-  const punti = (opz.dest || []).map(([r, c]) => { const [x, y] = centro(r, c); return `<circle cx="${f3(x)}" cy="${f3(y)}" r="1.5"/>`; }).join('');
+  const punti = (opz.dest || []).map(([r, c]) => { const [x, y] = centro(r, c); return `<circle cx="${f3(x)}" cy="${f3(y)}" r="1.2"/>`; }).join('');
   return `<svg class="tv ${opz.classe || ''}" viewBox="${vb.map(f3).join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Scacchiera 9 per 9">
     <defs><radialGradient id="${id}" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>
     <rect class="plancia" x="-1.9" y="-1.9" width="${f3(LATO + 3.8)}" height="${f3(LATO + 3.8)}" rx="3.4"/>
@@ -470,7 +475,7 @@ function disegna() {
   tv.querySelector('.celle').innerHTML = celle;
   const punti = tv.querySelector('.punti');
   punti.style.setProperty('--c', 'var(--p' + g + ')');
-  punti.innerHTML = dest.map(([r, c]) => { const [x, y] = centro(r, c); return `<circle cx="${f3(x)}" cy="${f3(y)}" r="1.5"/>`; }).join('');
+  punti.innerHTML = dest.map(([r, c]) => { const [x, y] = centro(r, c); return `<circle cx="${f3(x)}" cy="${f3(y)}" r="1.2"/>`; }).join('');
   // incroci dove può andare un paletto
   let nodi = '';
   if (puoiGiocare() && strumento === 'paletto') for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++)
@@ -500,14 +505,14 @@ function disegna() {
 /* ---------------------------------------------------------------------
    INTERFACCIA
    ------------------------------------------------------------------- */
-const ICONA = `<g stroke-linejoin="round">
-  <rect x="5" y="5" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
-  <rect x="26" y="5" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
-  <rect x="5" y="26" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
-  <rect x="26" y="26" width="17" height="17" rx="3.6" fill="none" stroke="#5B6A8C" stroke-width="2.2"/>
-  <rect x="2.5" y="21.2" width="25" height="5.6" rx="2.8" fill="#D8A84A"/>
-  <circle cx="34.5" cy="13.5" r="5.4" fill="#22BFC8"/>
-  <circle cx="13.5" cy="34.5" r="5.4" fill="#E8C24A"/>
+const ICONA = `<g stroke-linejoin="round" stroke-linecap="round">
+  <rect x="5" y="5" width="17" height="17" rx="4" fill="none" stroke="#5B6A8C" stroke-width="1.6"/>
+  <rect x="26" y="5" width="17" height="17" rx="4" fill="none" stroke="#5B6A8C" stroke-width="1.6"/>
+  <rect x="5" y="26" width="17" height="17" rx="4" fill="none" stroke="#5B6A8C" stroke-width="1.6"/>
+  <rect x="26" y="26" width="17" height="17" rx="4" fill="none" stroke="#5B6A8C" stroke-width="1.6"/>
+  <rect x="3" y="21.6" width="24" height="4.8" rx="2.4" fill="#D8A84A"/>
+  <circle cx="34.5" cy="13.5" r="4.6" fill="#5C8FD6"/>
+  <circle cx="13.5" cy="34.5" r="4.6" fill="#C9594F"/>
 </g>`;
 $('titleIcon').innerHTML = ICONA;
 

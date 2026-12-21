@@ -50,7 +50,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
   {
     const t = await telefono();
     const g = await t.ev(() => ({ mosse: G.mosse.length, modo: P.modo, liv: P.liv, col: P.col, turno: S.turno }));
-    assert.deepEqual(g, { mosse: 0, modo: 1, liv: 'medio', col: ['oro', 'turchese'], turno: 0 });
+    assert.deepEqual(g, { mosse: 0, modo: 1, liv: 'medio', col: ['rosso', 'blu'], turno: 0 });
     assert.equal(await t.page.locator('#board .cella').count(), 81);
     assert.equal(await t.page.locator('#board .punto circle').count(), 3, 'tre caselle illuminate');
     assert.match(await t.stato(), /Tocca a te/);
@@ -220,7 +220,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     for (const brutta of ['{"mosse":["m74","m74"]}', '{"mosse":["x"]}', '{"mosse":"m74"}', 'non json', '{"mosse":["m45"]}']) {
       const v = await telefono({ width: 390, height: 844 }, `try { localStorage.setItem('gds-quoridor-partita', ${JSON.stringify(brutta)}); localStorage.setItem('gds-quoridor', '{"modo":7,"liv":"x","col":["oro","oro"]}'); } catch (e) {}`);
       assert.equal(await v.mosse(), '[]', brutta);
-      assert.deepEqual(await v.ev(() => ({ modo: P.modo, liv: P.liv, col: P.col })), { modo: 1, liv: 'medio', col: ['oro', 'turchese'] }, 'impostazioni rovinate tornano di base');
+      assert.deepEqual(await v.ev(() => ({ modo: P.modo, liv: P.liv, col: P.col })), { modo: 1, liv: 'medio', col: ['rosso', 'blu'] }, 'impostazioni rovinate tornano di base');
       await v.ctx.close();
     }
     bene('salvataggio: la partita resta dopo il ricaricamento, il computer risponde da solo se tocca a lui, dati rovinati ignorati');
@@ -239,7 +239,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     await t.page.click('#colBox [data-g="0"][data-k="rosso"]');
     await t.page.click('#colBox [data-g="1"][data-k="lilla"]');
     assert.deepEqual(await t.ev(() => P.col), ['rosso', 'lilla']); assert.equal(await t.mosse(), '["m74","m14"]', 'cambiare i colori non tocca la partita');
-    assert.equal(await t.ev(() => getComputedStyle(document.documentElement).getPropertyValue('--p0').trim().toUpperCase()), '#E5493D');
+    assert.equal(await t.ev(() => getComputedStyle(document.documentElement).getPropertyValue('--p0').trim().toUpperCase()), '#C9594F');
     await t.scatto('08-impostazioni');
     // 2 giocatori: il livello sparisce, i nomi sono i colori, la partita resta
     await t.page.click('#modoSeg [data-m="2"]');
@@ -266,7 +266,7 @@ let ok = 0; const bene = m => { ok++; console.log('ok  ', m); };
     await t.page.click('#resetBtn'); assert.match(await t.page.textContent('#resetBtn'), /Sicuro/);
     assert.deepEqual(await t.ev(() => P.col), ['rosso', 'lilla'], 'al primo tocco non cambia niente');
     await t.page.click('#resetBtn');
-    assert.deepEqual(await t.ev(() => ({ modo: P.modo, liv: P.liv, col: P.col })), { modo: 1, liv: 'medio', col: ['oro', 'turchese'] });
+    assert.deepEqual(await t.ev(() => ({ modo: P.modo, liv: P.liv, col: P.col })), { modo: 1, liv: 'medio', col: ['rosso', 'blu'] });
     bene('ingranaggio: livello, colori (quello dell’altro è spento, la partita non cambia), 1/2 giocatori, Ricomincia tenendo premuto, Reset in due tocchi');
     await t.ctx.close();
   }

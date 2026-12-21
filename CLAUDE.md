@@ -756,9 +756,13 @@ da sola chi muove; dopo ogni pedina torna su «Chi ha vinto l'asta?».
 
 Chiesto da Simo il 20/12/2026 («o muovi la pallina o metti il paletto, devi raggiungere l'altra estremità»): **il primo gioco con
 giocatore contro computer**. Si sceglie **1 giocatore** (contro il computer, in alto) oppure **2 giocatori** (stesso telefono)
-nell'**ingranaggio**, che ha anche il livello del computer (Facile, Medio, Difficile), i **colori** dei due giocatori (otto, mai uguali), **Ricomincia**
-(tenendo premuto) e Reset (due tocchi). Tema notte di tutta l'app (blu notte, oro `#D8A84A`); i giocatori di base sono oro (in basso, muove
-per primo) e turchese. Le strisce colorate sopra e sotto la scacchiera dicono dove deve arrivare ognuno: la striscia del **proprio** colore.
+nell'**ingranaggio**, che ha anche il livello del computer (Facile, Medio, Difficile), i **colori** dei due giocatori (otto, mai uguali: rosso, blu, oro, turchese, rosa, verde, lilla, avorio; tutti spenti, niente tinte
+accese: a Simo il rosso vivo dava mal di testa e arancio e oro erano troppo simili, quindi l'arancio non c'è più), **Ricomincia**
+(tenendo premuto) e Reset (due tocchi). Tema notte di tutta l'app (blu notte, oro `#D8A84A`); i giocatori di base sono **rosso spento `#C9594F`**
+(in basso, muove per primo) e **blu `#5C8FD6`**. Grafica **leggera** (richiesta di Simo il 20/12/2026: «più elegante, tasti più piccoli»):
+righe dei giocatori sottili (38 px) con tacche fini, Muovi/Paletto in un unico controllo a due metà (36 px) con le icone a tratto
+(pedina, paletto), Annulla/Ruota piccoli senza riempimento, solo «Metti il paletto» e «Rigioca» pieni in oro. Un colore salvato che non
+esiste più (l'arancio) torna al colore di base. Le strisce colorate sopra e sotto la scacchiera dicono dove deve arrivare ognuno: la striscia del **proprio** colore.
 - **Regole:** scacchiera 9×9, 10 paletti a testa, un'azione a turno (un passo, oppure un paletto). Salti dritti sopra l'avversario e,
   se dietro c'è un paletto o il bordo, diagonali (solo se in mezzo non c'è un paletto). Paletti da due caselle, mai sovrapposti né
   incrociati, mai tali da chiudere del tutto la strada a **una** delle due pedine (le pedine non contano nel controllo). Niente patta:
