@@ -22,6 +22,7 @@ Tutti i segnapunti e gli strumenti per le serate di giochi, in un'unica app.
 | Giochi | GRAVITÀ (da soli: ruoti il mondo e la gravità porta te, i blocchi e le monete; ogni rotazione costa, si vince fermi sull'uscita con tutte le monete; 26 livelli nel piano e 13 in 3D, scelti col solver; chi li finisce tutti ha il diamante sulla home, e la dark matter se li finisce tutti col minimo di rotazioni; tenendo premuto «Indizio» si vede la prossima mossa) | `giochi/gravita/` (regole in `motore.js`, livelli in `livelli.js`, solver in `strumenti/gravita.js`, generatore in `strumenti/gravita-genera.js`, prove in `prove/gravita.test.js` e `prove/gravita.pagina.test.js`, progressi in `progressi.js`); 3D in `giochi/gravita3d/` (`strumenti/gravita3d.js`, `prove/gravita3d*.test.js`) |
 | Altro | Poker (fiches sul telefono, multigiocatore) | `giochi/poker/` |
 | Altro | 7 Wonders (punti finali di tutti, scienza con jolly, storico) | `giochi/7wonders/` |
+| Altro | Wavelength (una scala tra due estremi, una ruota col bersaglio nascosto che si gira col tasto o col dito, lancetta, due squadre o cooperativa) | `giochi/wavelength/` |
 | Altro | Chi inizia (un dito a testa: chi inizia, squadre, ordine di gioco) | `giochi/chiinizia/` |
 | Altro | In fronte (scritta bianca su nero, in grassetto, grande quanto tutto lo schermo in orizzontale, da mettere in fronte a chi deve indovinare: una parola, o più parole che passano col doppio tocco con «Fine» dopo l’ultima, anche mescolate; anteprima mentre si scrive, tieni premuto per tornare, «Capovolgi» per tenere il telefono dall’altro lato) | `giochi/infronte/` (font Archivo variabile in `font/`, prove in `prove/infronte.pagina.test.js`) |
 | Expansions | Secret Hitler: Dossier (espansione per il gioco fisico: ruoli dal telefono, un indizio logico vero a testa, rapporti al Presidente, poteri liberali a scelta tra Voto segreto, Testimone, Inchiesta e Confronto, Voltagabbana facoltativo, indagine ed esecuzione) | `giochi/dossier/` |
@@ -62,7 +63,7 @@ rete e usa la copia salvata solo senza connessione. Non c'è nessun numero di ve
 
 ## Dove stanno i dati
 
-- **Segnapunti, 7 Wonders, Contapunti, Impostore, Lupus, Chi inizia, In fronte, Dossier, Hex ad Aste, Quoridor, Camel Up: Economics, Nome in Codice: Double Agents, 7 Wonders: Secret Societies, Claude Machine, ALIBI, MENTAL, Traccia, GRAVITÀ:** le partite e le impostazioni stanno sul
+- **Segnapunti, 7 Wonders, Contapunti, Impostore, Lupus, Chi inizia, In fronte, Wavelength, Dossier, Hex ad Aste, Quoridor, Camel Up: Economics, Nome in Codice: Double Agents, 7 Wonders: Secret Societies, Claude Machine, ALIBI, MENTAL, Traccia, GRAVITÀ:** le partite e le impostazioni stanno sul
   telefono che li usa (localStorage). I nomi dei giocatori sono in comune tra Impostore e Lupus.
 - **Poker:**
   - ogni tavolo sta su tre server MQTT pubblici e gratuiti (un messaggio per tavolo, sovrascritto a ogni mossa) e in

@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Giochi">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" type="image/png" href="../../icone/icon-192.png?v=3">
+<link rel="apple-touch-icon" href="../../icone/apple-touch-icon.png?v=3">
+<style>@view-transition{navigation:auto}</style>
+<link rel="stylesheet" href="../../comune/app.css">
+<script src="../../giochi.js"></script>
+<script src="../../comune/pulizia.js"></script>
+<title>Wavelength</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tema notte di Giochi di Simo. Le due squadre sono Lilla e Oro. */
+:root{
+  --night:#0E1424; --night-2:#1B2540; --night-3:#0B0F1C; --line:rgba(232,226,212,.12);
+  --text:#ECE7DC; --muted:#97A3BA; --gold:#D8A84A; --ink:#0E1424;
+  --s0:#B39DF0; --s1:#D8A84A; --c:#B39DF0;
+  --display:'Bricolage Grotesque','Arial Narrow',system-ui,sans-serif;
+  --ui:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--text);font-family:var(--ui);-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;
+  background:radial-gradient(120% 55% at 50% 42%,#18223B 0%,var(--night) 70%)}
+
+/* Barra in alto */
+.top{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 14px 2px}
+.back{flex:none;color:var(--gold);font-weight:700;font-size:15px;text-decoration:none;padding:8px 0}
+.title{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-family:var(--display);font-weight:800;font-size:20px;white-space:nowrap}
+.title svg{width:22px;height:22px;flex:none}
+.links{flex:none;display:flex;align-items:center;gap:2px}
+.linkbtn{padding:8px 4px;border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.gear{display:grid;place-items:center;width:38px;height:38px;margin-right:-8px;border:0;background:none;color:var(--muted)}
+.gear svg{width:20px;height:20px}
+@media (max-width:370px){.title span{display:none}}
+
+/* Punteggio */
+.punti{display:flex;justify-content:center;gap:8px;padding:6px 14px 0}
+.chip{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:11px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--muted);transition:border-color .2s,color .2s}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--k)}
+.chip b{font-family:var(--display);font-weight:800;font-size:19px;color:var(--text);min-width:18px;text-align:right}
+.chip.turno{color:var(--text);border-color:var(--k)}
+.traguardo{margin:4px 0 0;text-align:center;font-size:12px;font-weight:700;color:var(--muted);opacity:.8}
+
+/* La carta: le due estremità della scala */
+.carta{width:min(520px,calc(100% - 24px));margin:8px auto 0;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;background:var(--night-2);overflow:hidden}
+.estremo{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:74px;padding:8px 12px}
+.estremo + .estremo{border-left:1px solid var(--line);text-align:right}
+.estremo small{font-size:12px;color:var(--muted);font-weight:800}
+.estremo span{font-family:var(--display);font-weight:800;font-size:18px;line-height:1.15;text-wrap:balance}
+.estremo span.lungo{font-size:15px}
+.cambia{display:block;margin:0 auto;height:28px;padding:0 12px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.cambia[disabled]{visibility:hidden}
+
+/* La ruota */
+.centro{flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+/* la ruota è larga quanto lo schermo, ma lascia sempre posto alla riga di stato */
+.scena{flex:none;width:min(600px,calc(100cqw - 16px),calc((100cqh - 64px) * 1.8165));aspect-ratio:396/218}
+.scena svg{display:block;width:100%;height:100%;touch-action:none;overflow:visible}
+.anello{fill:none;stroke:#1F2946;stroke-width:17}
+.denti line{stroke:#56648F;stroke-width:2;stroke-linecap:round}
+.denti circle{fill:var(--gold);opacity:.75}
+.fondo{fill:#161E36;stroke:rgba(232,226,212,.14);stroke-width:1}
+.sp2{fill:#3F7C8C} .sp3{fill:#B8664A} .sp4{fill:#E3B65C}
+.num{fill:#0E1424;font-family:var(--display);font-weight:800;font-size:13px;text-anchor:middle}
+.copri{fill:#232E55}
+.onde path{fill:none;stroke:#6B7BB5;stroke-width:1.6;opacity:.55;stroke-linecap:round}
+.ago line{stroke:var(--c);stroke-width:5;stroke-linecap:round}
+.ago circle{fill:var(--c)}
+.perno{fill:#0B0F1C;stroke:var(--c);stroke-width:3}
+.base{fill:none;stroke:rgba(232,226,212,.2);stroke-width:1.5;stroke-linecap:round}
+
+.status{flex:none;width:100%;height:52px;padding:0 18px;display:grid;align-content:center;justify-items:center;text-align:center;font-size:15px;font-weight:700;line-height:1.3;color:var(--text);text-wrap:balance}
+.status small{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+.status .grande{display:block;font-family:var(--display);font-weight:800;font-size:22px;color:var(--gold)}
+
+/* Comandi: l'altezza è fissa, così la ruota non salta da una fase all'altra */
+.ctrl{width:min(520px,100%);margin:0 auto;height:calc(108px + env(safe-area-inset-bottom));padding:6px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.riga{display:flex;gap:8px;justify-content:center}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:transparent;
+  font-weight:700;font-size:14.5px;line-height:1.1;color:var(--muted)}
+.btn .lbl{position:relative}
+.btn:disabled{opacity:.38}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
+.btn.largo{flex:1}
+.btn.sbircia{border-color:var(--c);color:var(--text)}
+.btn.sbircia.giu{background:rgba(232,226,212,.1)}
+.btn[aria-pressed="true"]{border-color:var(--c);color:var(--text);background:rgba(232,226,212,.08)}
+/* Tasto da tenere premuto: la barra si riempie, se lasci prima torna indietro */
+.hold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.hold .fill{position:absolute;inset:0;background:rgba(216,168,74,.34);transform:scaleX(0);transform-origin:left;transition:transform .16s ease-out}
+.hold.carica .fill{transform:scaleX(1);transition:transform var(--ms,900ms) linear}
+
+.toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;width:max-content;max-width:92vw;
+  padding:10px 12px 10px 16px;border-radius:12px;background:#ECE7DC;color:#1A1F2B;font-weight:700;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+
+/* Finestre: impostazioni e regolamento */
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,12,.74)}
+.sheet{width:min(560px,100%);max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--night-2);border:1px solid var(--line);border-bottom:0;
+  border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+/* intestazione sempre visibile mentre il foglio scorre (Chiudi, Reset) */
+.sheet .hd{position:sticky;top:-18px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:-18px -16px 0;padding:18px 16px 8px;background:var(--night-2);border-radius:20px 20px 0 0;box-shadow:0 10px 12px -12px rgba(0,0,0,.7)}
+.sheet h2{margin:0;font-family:var(--display);font-weight:800;font-size:25px}
+.sheet h3{margin:20px 0 9px;font-size:14px;color:var(--muted);font-weight:700}
+.sheet p.note{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.reset{padding:8px 0;border:0;background:none;color:var(--muted);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.reset.armed{color:#F0A49A}
+.seg{display:grid;gap:6px}
+.seg.c3{grid-template-columns:repeat(3,1fr)} .seg.c2{grid-template-columns:1fr 1fr}
+.seg button{height:44px;padding:0 6px;border-radius:11px;border:1px solid var(--line);background:var(--night-3);font-weight:800;font-size:15px}
+.seg button small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.seg button[aria-pressed="true"]{border-color:var(--gold);background:#2A2C33;box-shadow:inset 0 0 0 1px var(--gold)}
+.rowb{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:22px}
+.rowb .btn{height:46px;font-size:15px}
+.rowb .lbl{display:flex;flex-direction:column;gap:1px}
+.rowb .btn small{font-size:11.5px;font-weight:700;color:var(--muted)}
+/* Regolamento */
+.rules h3{margin:22px 0 6px;font-family:var(--display);font-size:19px;font-weight:800;color:var(--gold)}
+.rules h3:first-of-type{margin-top:12px}
+.rules p,.rules li{font-size:15px;line-height:1.55;color:#D9D3C7}
+.rules p{margin:0 0 8px}
+.rules ul,.rules ol{margin:0 0 8px;padding-left:21px}
+.rules li{margin:3px 0}
+.rules b{color:var(--text)}
+.rules .g0{color:var(--p0);font-weight:800} .rules .g1{color:var(--p1);font-weight:800}
+.sheet .fine{margin-top:18px}
+@media (max-height:700px){
+  .top{padding-top:max(4px,env(safe-area-inset-top))}
+  .back,.linkbtn{padding-top:6px;padding-bottom:6px}
+  .punti{padding-top:2px} .chip{height:30px} .traguardo{display:none}
+  .carta{margin-top:6px} .estremo{min-height:58px;padding:5px 10px} .estremo span{font-size:16px} .estremo span.lungo{font-size:13.5px}
+  .cambia{height:24px}
+  .centro{gap:4px} .status{height:44px;font-size:14px} .status .grande{font-size:19px}
+  .ctrl{height:calc(92px + env(safe-area-inset-bottom));padding-bottom:calc(6px + env(safe-area-inset-bottom));gap:6px} .btn{height:34px}
+}
+@media (prefers-reduced-motion:reduce){ .hold.carica .fill{transition:none} }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <a class="back" href="../../">‹ Giochi</a>
+    <h1 class="title"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 34a20 20 0 0 1 40 0" fill="none" stroke="#5B6A8C" stroke-width="2.4" stroke-linecap="round"/><path d="M24 34 34 20" stroke="#D8A84A" stroke-width="2.8" stroke-linecap="round"/><circle cx="24" cy="34" r="3.6" fill="#D8A84A"/><path d="M7 42c3 0 3-4 6-4s3 4 6 4 3-4 5-4 3 4 6 4 3-4 6-4 3 4 6 4" fill="none" stroke="#B39DF0" stroke-width="2" stroke-linecap="round"/></svg><span>Wavelength</span></h1>
+    <div class="links">
+      <button class="linkbtn" id="rulesBtn">Come si gioca</button>
+      <button class="gear" id="setBtn" aria-label="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+    </div>
+  </div>
+
+  <div class="punti" id="punti"></div>
+  <p class="traguardo" id="traguardo"></p>
+
+  <div class="carta" id="carta">
+    <div class="estremo"><small aria-hidden="true">◀</small><span id="sx"></span></div>
+    <div class="estremo"><small aria-hidden="true">▶</small><span id="dx"></span></div>
+  </div>
+  <button class="cambia" id="cambia">Cambia carta</button>
+
+  <div class="centro">
+  <div class="scena"><svg id="ruota" viewBox="-198 -198 396 218" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ruota con il bersaglio e la lancetta">
+    <defs>
+      <clipPath id="su"><rect x="-200" y="-200" width="400" height="200"/></clipPath>
+      <clipPath id="bordo"><rect x="-200" y="-200" width="400" height="208"/></clipPath>
+      <clipPath id="mezzo"><path d="M-170 0A170 170 0 0 1 170 0Z"/></clipPath>
+    </defs>
+    <g clip-path="url(#bordo)"><g id="rim"><circle class="anello" r="184"/><g class="denti" id="denti"></g></g></g>
+    <path class="fondo" d="M-170 0A170 170 0 0 1 170 0Z"/>
+    <g id="settori"></g>
+    <g clip-path="url(#su)"><g id="coperchio">
+      <path class="copri" d="M-170.5 0A170.5 170.5 0 0 1 170.5 0Z"/>
+      <g class="onde" id="onde" clip-path="url(#mezzo)"></g>
+    </g></g>
+    <g class="ago" id="ago" hidden><line x1="0" y1="0" x2="-158" y2="0"/><circle cx="-158" cy="0" r="7"/></g>
+    <path class="base" d="M-192 8H192"/>
+    <circle class="perno" r="14"/>
+  </svg></div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+  </div>
+
+  <div class="ctrl">
+    <div class="riga" id="rGira"><button class="btn primary largo" id="giraBtn">Gira la ruota</button></div>
+    <div class="riga" id="rIndizio">
+      <button class="btn largo sbircia" id="sbirciaBtn">Tieni premuto per guardare</button>
+    </div>
+    <div class="riga" id="rIndizio2">
+      <button class="btn" id="rigiraBtn">Gira di nuovo</button>
+      <button class="btn primary largo" id="datoBtn">Indizio dato</button>
+    </div>
+    <div class="riga" id="rMira"><button class="btn primary largo" id="confermaBtn">Confermo la lancetta</button></div>
+    <div class="riga" id="rLato">
+      <button class="btn largo" id="latoSx" aria-pressed="false">◀ Più a sinistra</button>
+      <button class="btn largo" id="latoDx" aria-pressed="false">Più a destra ▶</button>
+    </div>
+    <div class="riga" id="rScopri">
+      <button class="btn" id="indietroBtn">Lancetta</button>
+      <button class="btn primary largo hold" id="scopriBtn"><span class="fill"></span><span class="lbl">Tieni premuto per scoprire</span></button>
+    </div>
+    <div class="riga" id="rEsito"><button class="btn primary largo" id="prossimoBtn">Prossimo turno</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastText"></span></div>
+
+<!-- Impostazioni -->
+<div class="overlay velo" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="hd"><h2 id="setTitle">Impostazioni</h2><button class="reset" id="resetBtn">Reset</button></div>
+    <h3>Come si gioca</h3>
+    <div class="seg c2" id="modoSeg">
+      <button data-m="squadre">Due squadre<small>a chi arriva a 10</small></button>
+      <button data-m="coop">Tutti insieme<small>cooperativa, 7 carte</small></button>
+    </div>
+    <p class="note">Cambiare modo ricomincia la partita.</p>
+    <div class="rowb">
+      <button class="btn hold" id="newBtn"><span class="fill"></span><span class="lbl">Nuova partita<small>tieni premuto</small></span></button>
+      <button class="btn primary" id="setDone">Fatto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Regolamento -->
+<div class="overlay velo" id="rules" hidden>
+  <div class="sheet rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="hd"><h2 id="rulesTitle">Come si gioca</h2><button class="reset" id="rulesX" style="text-decoration:none;font-size:15px;font-weight:700;color:var(--gold)">Chiudi</button></div>
+    <p>Ogni carta è una scala tra due estremi, per esempio «Freddo» e «Caldo». Sotto il coperchio della ruota c’è un bersaglio. Uno solo lo vede, il <b>sensitivo</b>, e con un indizio deve far capire agli altri dove si trova.</p>
+    <h3>Un turno</h3>
+    <ol>
+      <li>Il sensitivo gira la ruota, col tasto o col dito.</li>
+      <li>Tiene premuto per guardare il bersaglio, senza farlo vedere agli altri.</li>
+      <li>Dice <b>un indizio</b>: una cosa che per lui sta proprio in quel punto della scala. Poi non dice più niente.</li>
+      <li>La sua squadra discute e sposta la lancetta.</li>
+      <li>Si tiene premuto per scoprire il bersaglio.</li>
+    </ol>
+    <div class="attenzione">L’indizio non può contenere le parole della carta, numeri, percentuali o posizioni («un po’ a sinistra»). Sono ammessi nomi, cose, situazioni.</div>
+    <h3>I punti</h3>
+    <p>Il bersaglio ha cinque spicchi: <b>2, 3, 4, 3, 2</b>. Si prendono i punti dello spicchio dove finisce la lancetta; sul confine vale quello più alto.</p>
+    <h3>Due squadre</h3>
+    <ul>
+      <li>Prima di scoprire, gli avversari dicono se il centro del bersaglio è più a <b>sinistra</b> o più a <b>destra</b> della lancetta: se indovinano fanno <b>1 punto</b>. Se la squadra di turno fa 4, non prendono niente.</li>
+      <li>La squadra che gioca per seconda parte con <b>1 punto</b>.</li>
+      <li><b>Rimonta:</b> chi fa 4 ed è ancora indietro gioca subito un altro turno, con un sensitivo diverso.</li>
+      <li>Vince chi arriva a <b>10</b>. Se sono pari, un turno a testa: vince chi in quei due turni fa più punti.</li>
+    </ul>
+    <h3>Tutti insieme</h3>
+    <ul>
+      <li>Si gioca con <b>7 carte</b>; il sensitivo cambia ogni volta.</li>
+      <li>Il centro vale <b>3</b> punti, non 4, e dà una carta in più.</li>
+      <li>Niente sinistra o destra. Da 16 punti in su avete vinto.</li>
+    </ul>
+    <button class="btn primary fine" id="rulesDone" style="width:100%">Torna alla partita</button>
+  </div>
+</div>
+
+<script src="carte.js"></script>
+<script src="motore.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const K_PREF = 'gds-wavelength', K_PART = 'gds-wavelength-partita';
+const SQUADRE = ['Lilla', 'Oro'], COLORI = ['#B39DF0', '#D8A84A'];
+const R = 170;
+
+function randInt(n) {
+  const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+  do { crypto.getRandomValues(a); } while (a[0] >= lim);
+  return a[0] % n;
+}
+
+/* ---------------------------------------------------------------------
+   DATI
+   ------------------------------------------------------------------- */
+function leggi(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function scrivi(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function pulisciPref(p) {
+  p = p && typeof p === 'object' ? p : {};
+  return { modo: p.modo === 'coop' ? 'coop' : 'squadre', usate: Array.isArray(p.usate) ? p.usate.filter(t => typeof t === 'string') : [] };
+}
+let P = pulisciPref(leggi(K_PREF));
+let S = leggi(K_PART);
+if (!WL.valida(S) || S.modo !== P.modo) S = WL.nuova(P.modo, randInt);
+
+function salva() { scrivi(K_PREF, P); scrivi(K_PART, S); }
+function nuovaCarta() { S.carta = WL.pesca(WAVELENGTH_CARTE, P.usate, randInt); }
+function ricomincia() {
+  fermaRuota();
+  S = WL.nuova(P.modo, randInt);
+  aggiorna();
+}
+
+/* ---------------------------------------------------------------------
+   DISEGNO
+   ------------------------------------------------------------------- */
+const f = n => +n.toFixed(2);
+/* punto del mezzo cerchio: a = 0 a sinistra, 90 in alto, 180 a destra */
+const punto = (a, r) => [f(-Math.cos(a * Math.PI / 180) * r), f(-Math.sin(a * Math.PI / 180) * r)];
+
+$('denti').innerHTML = Array.from({ length: 48 }, (_, i) => {
+  const a = i * 7.5;
+  if (i % 4 === 0) { const [x, y] = punto(a, 184); return `<circle cx="${x}" cy="${y}" r="3.2"/>`; }
+  const [x1, y1] = punto(a, 180), [x2, y2] = punto(a, 188);
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+}).join('');
+
+/* sul coperchio tre onde di lunghezza diversa */
+$('onde').innerHTML = [[-42, 34, 13], [-84, 62, 11], [-126, 110, 9]].map(([y0, lunghezza, ampiezza]) => {
+  let d = '';
+  for (let x = -176; x <= 176; x += 4) d += (d ? 'L' : 'M') + x + ' ' + f(y0 + Math.sin(x / lunghezza * 2 * Math.PI) * ampiezza);
+  return `<path d="${d}"/>`;
+}).join('');
+
+function settori(centro) {
+  const W = WL.SPICCHIO;
+  return [[-2.5, 2], [-1.5, 3], [-.5, 4], [.5, 3], [1.5, 2]].map(([k, v]) => {
+    const da = Math.max(0, centro + k * W), a = Math.min(180, centro + (k + 1) * W);
+    if (a - da <= 0) return '';
+    const [x1, y1] = punto(da, R), [x2, y2] = punto(a, R);
+    const [tx, ty] = punto((da + a) / 2, R - 17);
+    const scritta = a - da >= 4 ? `<text class="num" x="${tx}" y="${f(ty + 4.5)}">${v === 4 && S.modo === 'coop' ? 3 : v}</text>` : '';
+    return `<path class="sp${v}" d="M0 0L${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}Z"/>${scritta}`;
+  }).join('');
+}
+
+let apertura = 0, animCoperchio = 0;       // gradi di coperchio aperti: 0 chiuso, 180 aperto
+function coperchio(a) { apertura = a; $('coperchio').setAttribute('transform', `rotate(${f(a)})`); }
+const ridotto = window.matchMedia('(prefers-reduced-motion: reduce)');
+function animaCoperchio(verso, ms) {
+  cancelAnimationFrame(animCoperchio);
+  const da = apertura, t0 = performance.now();
+  if (ridotto.matches || da === verso) return coperchio(verso);
+  const passo = t => {
+    const k = Math.min(1, Math.max(0, (t - t0) / ms));
+    coperchio(da + (verso - da) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) animCoperchio = requestAnimationFrame(passo);
+  };
+  animCoperchio = requestAnimationFrame(passo);
+}
+/* il bersaglio sta nella pagina solo quando si vede: a coperchio chiuso non c'è niente da sbirciare */
+function mostraSettori(si) { $('settori').innerHTML = si && S.centro !== null ? settori(S.centro) : ''; }
+
+/* ---------------------------------------------------------------------
+   LA RUOTA CHE GIRA
+   Gira solo l'anello: il bersaglio si estrae a caso (WL.gira), sia col tasto sia col dito.
+   ------------------------------------------------------------------- */
+let angolo = 0, animRuota = 0, girando = false;
+function anello(a) { angolo = a % 360; $('rim').setAttribute('transform', `rotate(${f(angolo)})`); }
+function fermaRuota() { cancelAnimationFrame(animRuota); girando = false; }
+const puoGirare = () => !S.finita && !S.visto && (S.fase === 'gira' || S.fase === 'indizio');
+
+function lancia(vel, ms) {             // vel in gradi al millisecondo: la ruota rallenta fino a fermarsi
+  if (!puoGirare()) return;
+  WL.gira(S, randInt);
+  fermaRuota();
+  girando = true;
+  const da = angolo, spazio = ridotto.matches ? 0 : vel * ms / 3, t0 = performance.now();
+  aggiorna();
+  const passo = t => {
+    const k = Math.min(1, Math.max(0, (t - t0) / ms));
+    anello(da + spazio * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) animRuota = requestAnimationFrame(passo);
+    else { girando = false; aggiorna(); }
+  };
+  animRuota = requestAnimationFrame(passo);
+}
+const giraCoTasto = () => { if (!girando) lancia((900 + randInt(540)) * 3 / 1500, ridotto.matches ? 60 : 1500); };
+
+/* ---------------------------------------------------------------------
+   DITO SULLA RUOTA: in «gira» trascina l'anello, in «mira» sposta la lancetta
+   ------------------------------------------------------------------- */
+function posizione(e) {
+  const m = $('ruota').getScreenCTM().inverse();
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+}
+const gradi = p => Math.atan2(p.y, p.x) * 180 / Math.PI;
+let dito = null;
+function mira(p) {
+  const a = p.y > 0 ? (p.x < 0 ? 0 : 180) : Math.atan2(-p.y, -p.x) * 180 / Math.PI;
+  if (WL.muovi(S, a)) $('ago').setAttribute('transform', `rotate(${f(S.ago)})`);
+}
+$('ruota').addEventListener('pointerdown', e => {
+  if (dito || !e.isPrimary) return;
+  const p = posizione(e);
+  if (S.fase === 'mira') dito = { id: e.pointerId, tipo: 'mira' };
+  else if (puoGirare()) { fermaRuota(); dito = { id: e.pointerId, tipo: 'gira', prima: gradi(p), totale: 0, t: e.timeStamp, vel: 0 }; }
+  else return;
+  try { $('ruota').setPointerCapture(e.pointerId); } catch (err) {}
+  if (dito.tipo === 'mira') mira(p);
+});
+$('ruota').addEventListener('pointermove', e => {
+  if (!dito || e.pointerId !== dito.id) return;
+  const p = posizione(e);
+  if (dito.tipo === 'mira') return mira(p);
+  const ora = gradi(p), d = ((ora - dito.prima + 540) % 360) - 180, dt = Math.max(8, e.timeStamp - dito.t);
+  anello(angolo + d);
+  dito.vel = dito.vel * .4 + (d / dt) * .6;
+  dito.totale += Math.abs(d); dito.prima = ora; dito.t = e.timeStamp;
+});
+function alza(e) {
+  if (!dito || e.pointerId !== dito.id) return;
+  const d = dito; dito = null;
+  if (d.tipo === 'mira') return salva();
+  if (d.totale < 6) return;                  // un tocco non è un giro
+  const fermo = e.timeStamp - d.t > 90;      // se il dito si è fermato prima di alzarsi, niente slancio
+  const vel = fermo ? 0 : Math.max(-4, Math.min(4, d.vel));
+  lancia(vel, Math.abs(vel) < .05 ? 60 : 500 + Math.abs(vel) * 500);
+}
+$('ruota').addEventListener('pointerup', alza);
+$('ruota').addEventListener('pointercancel', alza);
+
+/* ---------------------------------------------------------------------
+   SBIRCIARE: il coperchio resta aperto solo finché il tasto è premuto
+   ------------------------------------------------------------------- */
+let sbircio = false, chiusura = 0;
+function apri() {
+  if (sbircio || girando || S.fase !== 'indizio') return;
+  WL.guarda(S);
+  sbircio = true;
+  clearTimeout(chiusura);
+  aggiorna();
+  animaCoperchio(180, 260);
+}
+function chiudi(subito) {
+  if (!sbircio) return;
+  sbircio = false;
+  $('sbirciaBtn').classList.remove('giu');
+  $('datoBtn').disabled = !S.visto;
+  $('status').innerHTML = `<div>${stato()}</div>`;
+  if (subito) { cancelAnimationFrame(animCoperchio); coperchio(0); mostraSettori(false); return; }
+  animaCoperchio(0, 180);
+  chiusura = setTimeout(() => { if (!sbircio && S.fase !== 'esito') mostraSettori(false); }, 220);
+}
+const sb = $('sbirciaBtn');
+sb.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  try { sb.setPointerCapture(e.pointerId); } catch (err) {}
+  sb.classList.add('giu');
+  apri();
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) sb.addEventListener(ev, () => chiudi());
+sb.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); apri(); } });
+sb.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') chiudi(); });
+sb.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) chiudi(true); });
+
+/* ---------------------------------------------------------------------
+   SCHERMATA
+   ------------------------------------------------------------------- */
+function testoEstremo(id, t) { $(id).textContent = t; $(id).classList.toggle('lungo', t.length > 24); }
+const nome = t => `<span style="color:${COLORI[t]}">${SQUADRE[t]}</span>`;
+const piu = n => n === 1 ? '1 punto' : n + ' punti';
+
+function stato() {
+  const coop = S.modo === 'coop', t = S.turno;
+  if (girando) return 'La ruota gira…';
+  if (S.fase === 'gira') return (coop ? 'Chi dà l’indizio: gira la ruota' : `Sensitivo ${nome(t)}: gira la ruota`) + '<small>col tasto, oppure trascinandola col dito</small>';
+  if (S.fase === 'indizio') return sbircio ? 'Guarda bene, di nascosto' : (S.visto ? 'Di’ il tuo indizio, poi passa il telefono' : 'Sensitivo: guarda il bersaglio senza farlo vedere');
+  if (S.fase === 'mira') return (coop ? 'Dove si trova? Sposta la lancetta' : `Squadra ${nome(t)}: spostate la lancetta`) + '<small>il sensitivo non parla più</small>';
+  if (S.fase === 'lato') return `Squadra ${nome(1 - t)}: il centro è più a sinistra o più a destra?`;
+  const e = S.esito;
+  const titolo = e.centro ? 'Centro pieno!' : e.presi ? `+${piu(e.presi)}` : 'Mancato';
+  if (coop) {
+    if (S.finita) return `<span class="grande">${WL.giudizio(S.coop.punti)}</span><small>${piu(S.coop.punti)} in tutto</small>`;
+    return `<span class="grande">${titolo}</span><small>${e.centro ? '+3 punti e una carta in più' : 'Si cambia sensitivo'}</small>`;
+  }
+  const chi = [e.presi ? `+${e.presi} ${nome(t)}` : '', e.avversari ? `+1 ${nome(1 - t)}` : ''].filter(Boolean).join(' · ') || 'Nessun punto';
+  if (S.finita) return `<span class="grande">Vince la squadra ${nome(S.vince)}!</span><small>${chi}</small>`;
+  let dopo = '';
+  if (S.spareggio) dopo = S.spareggio.fatti ? 'Spareggio: ora tocca all’altra squadra' : 'Pari: si va allo spareggio, un turno a testa';
+  else if (e.rimonta) dopo = 'Rimonta: tocca ancora a voi, con un altro sensitivo';
+  return `<span class="grande">${titolo}</span><small>${chi}${dopo ? ' · ' + dopo : ''}</small>`;
+}
+
+function aggiorna() {
+  if (!S.carta) nuovaCarta();
+  const coop = S.modo === 'coop', fase = girando ? 'girando' : S.fase;
+  document.documentElement.style.setProperty('--c', coop ? '#ECE7DC' : COLORI[S.fase === 'lato' ? 1 - S.turno : S.turno]);
+  $('punti').innerHTML = coop
+    ? `<div class="chip turno" style="--k:#B39DF0"><i></i>Carte <b>${S.coop.restanti}</b></div><div class="chip turno" style="--k:#D8A84A"><i></i>Punti <b>${S.coop.punti}</b></div>`
+    : [0, 1].map(t => `<div class="chip${!S.finita && S.turno === t ? ' turno' : ''}" style="--k:${COLORI[t]}"><i></i>${SQUADRE[t]} <b>${S.punti[t]}</b></div>`).join('');
+  $('traguardo').textContent = coop ? 'Tutti insieme: da 16 punti si vince' : (S.spareggio ? 'Spareggio' : `Vince chi arriva a ${WL.VITTORIA}`);
+  testoEstremo('sx', S.carta[0]); testoEstremo('dx', S.carta[1]);
+  $('cambia').disabled = !puoGirare() || girando;
+
+  if (fase !== 'indizio' && sbircio) chiudi(true);
+  if (fase === 'esito') { mostraSettori(true); if (apertura < 180) animaCoperchio(180, 650); }
+  else if (sbircio) mostraSettori(true);
+  else { clearTimeout(chiusura); cancelAnimationFrame(animCoperchio); coperchio(0); mostraSettori(false); }
+  const ago = $('ago');
+  ago.toggleAttribute('hidden', !['mira', 'lato', 'esito'].includes(fase));
+  ago.setAttribute('transform', `rotate(${f(S.ago)})`);
+
+  $('status').innerHTML = `<div>${stato()}</div>`;
+  $('rGira').hidden = !(fase === 'gira' || fase === 'girando');
+  $('giraBtn').disabled = fase === 'girando';
+  $('rIndizio').hidden = $('rIndizio2').hidden = fase !== 'indizio';
+  $('rigiraBtn').hidden = S.visto;
+  $('datoBtn').disabled = !S.visto || sbircio;
+  $('rMira').hidden = fase !== 'mira' || coop;
+  $('rLato').hidden = fase !== 'lato';
+  $('rScopri').hidden = !(fase === 'lato' || (coop && fase === 'mira'));
+  $('indietroBtn').hidden = coop;
+  $('scopriBtn').disabled = !coop && S.lato === null;
+  $('latoSx').setAttribute('aria-pressed', String(S.lato === -1));
+  $('latoDx').setAttribute('aria-pressed', String(S.lato === 1));
+  $('rEsito').hidden = fase !== 'esito';
+  $('prossimoBtn').textContent = S.finita ? 'Nuova partita' : 'Prossimo turno';
+  salva();
+}
+
+/* ---------------------------------------------------------------------
+   TASTI
+   ------------------------------------------------------------------- */
+let ultimoCambio = -1000;
+$('giraBtn').addEventListener('click', giraCoTasto);
+$('rigiraBtn').addEventListener('click', () => { if (puoGirare() && !girando) { S.fase = 'gira'; giraCoTasto(); } });
+$('cambia').addEventListener('click', () => { if (puoGirare() && !girando) { nuovaCarta(); aggiorna(); } });
+/* dopo un cambio di fase i tasti nello stesso punto ignorano il secondo tocco di un doppio tocco */
+function tocca(id, azione) {
+  $(id).addEventListener('click', () => {
+    if (performance.now() - ultimoCambio < 350) return;
+    if (azione() === false) return;
+    ultimoCambio = performance.now();
+    aggiorna();
+  });
+}
+tocca('datoBtn', () => !sbircio && WL.indizioDato(S));
+tocca('confermaBtn', () => WL.conferma(S));
+tocca('indietroBtn', () => WL.indietro(S));
+tocca('prossimoBtn', () => { if (S.finita) { S = WL.nuova(P.modo, randInt); return true; } return WL.prossimo(S); });
+for (const [id, v] of [['latoSx', -1], ['latoDx', 1]]) $(id).addEventListener('click', () => {
+  if (performance.now() - ultimoCambio >= 350 && WL.scegliLato(S, v)) aggiorna();
+});
+
+/* Quando un tasto tenuto premuto scatta, sotto il dito compaiono altri tasti: alzandolo non si deve premere niente */
+let tenuto = false, rilasciato = -1000;
+for (const ev of ['pointerup', 'pointercancel', 'keyup']) document.addEventListener(ev, () => { if (tenuto) { tenuto = false; rilasciato = performance.now(); } }, true);
+document.addEventListener('pointerdown', () => { tenuto = false; }, true);
+document.addEventListener('click', e => {
+  if (tenuto || performance.now() - rilasciato < 350) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+function tieniPremuto(btn, ms, azione, aiuto) {
+  let t = null, inizio = 0;
+  const via = () => { clearTimeout(t); t = null; btn.classList.remove('carica'); };
+  const parti = () => {
+    if (btn.disabled) return;
+    via(); inizio = Date.now();
+    btn.style.setProperty('--ms', ms + 'ms');
+    void btn.offsetWidth;
+    btn.classList.add('carica');
+    t = setTimeout(() => { via(); tenuto = true; azione(); }, ms);
+  };
+  const lascia = () => {
+    if (!t) return;
+    const presto = Date.now() - inizio < ms;
+    via();
+    if (presto && aiuto) toast(aiuto);
+  };
+  btn.addEventListener('pointerdown', e => { if (e.button <= 0) parti(); });
+  btn.addEventListener('pointerup', lascia);
+  for (const ev of ['pointercancel', 'pointerleave']) btn.addEventListener(ev, via);
+  btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); parti(); } });
+  btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') lascia(); });
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+tieniPremuto($('scopriBtn'), 700, () => { if (WL.scopri(S)) { ultimoCambio = performance.now(); aggiorna(); } }, 'Tieni premuto per scoprire');
+tieniPremuto($('newBtn'), 900, () => { ricomincia(); $('settings').hidden = true; toast('Nuova partita'); }, 'Tieni premuto per ricominciare');
+
+let toastT = null;
+function toast(msg) {
+  $('toastText').textContent = msg;
+  $('toast').hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { $('toast').hidden = true; }, 2600);
+}
+
+/* ---------------------------------------------------------------------
+   IMPOSTAZIONI E REGOLAMENTO
+   ------------------------------------------------------------------- */
+const inCorso = () => !S.finita && (S.centro !== null || S.coop.punti > 0 || S.coop.restanti !== WL.CARTE_COOP || S.punti[0] + S.punti[1] > 1);
+let modoArmato = null, modoT = null, resetT = null;
+function renderImpostazioni() {
+  document.querySelectorAll('#modoSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === P.modo)));
+}
+$('setBtn').addEventListener('click', () => { chiudi(true); renderImpostazioni(); $('settings').hidden = false; });
+$('setDone').addEventListener('click', () => { $('settings').hidden = true; });
+document.querySelectorAll('#modoSeg button').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.m;
+  if (m === P.modo) return;
+  if (inCorso() && modoArmato !== m) {
+    modoArmato = m; clearTimeout(modoT); modoT = setTimeout(() => { modoArmato = null; }, 3000);
+    return toast('La partita ricomincia: tocca ancora');
+  }
+  modoArmato = null; P.modo = m; ricomincia(); renderImpostazioni();
+}));
+$('resetBtn').addEventListener('click', () => {
+  const b = $('resetBtn');
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed'); b.textContent = 'Sicuro? Tocca ancora';
+    clearTimeout(resetT); resetT = setTimeout(() => { b.classList.remove('armed'); b.textContent = 'Reset'; }, 3000);
+    return;
+  }
+  clearTimeout(resetT); b.classList.remove('armed'); b.textContent = 'Reset';
+  P = pulisciPref(null); ricomincia(); renderImpostazioni(); toast('Tutto come all’inizio');
+});
+$('rulesBtn').addEventListener('click', () => { chiudi(true); $('rules').hidden = false; $('rules').querySelector('.sheet').scrollTop = 0; });
+for (const id of ['rulesX', 'rulesDone']) $(id).addEventListener('click', () => { $('rules').hidden = true; });
+for (const id of ['settings', 'rules']) $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).hidden = true; });
+
+if (S.fase === 'esito') coperchio(180);
+aggiorna();
+</script>
+<script src="../../comune/app.js"></script>
+</body>
+</html>

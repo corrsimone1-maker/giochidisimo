@@ -35,7 +35,7 @@ self.GIOCHI = {
     { id: 'giochi', nome: 'Giochi', descrizione: 'MENTAL, Claude\u00A0Machine, Impostore, Lupus, Traccia, GRAVITÀ, Perudo, ALIBI, Hex ad Aste e Quoridor', simbolo: 'maschera' },
     { id: 'expansions', nome: 'Expansions', descrizione: 'Espansioni nostre per i giochi da tavolo che abbiamo già', simbolo: 'fascicolo', unita: ['espansione', 'espansioni'] },
     { id: 'carte', nome: 'Carte', descrizione: 'Segnapunti e monete per le serate a carte', simbolo: 'carte' },
-    { id: 'altro', nome: 'Altro', descrizione: 'Poker, giochi da tavolo, chi inizia e la scritta in fronte', simbolo: 'dado', unita: ['app/gioco', 'app/giochi'] },
+    { id: 'altro', nome: 'Altro', descrizione: 'Poker, giochi da tavolo, Wavelength, chi inizia e la scritta in fronte', simbolo: 'dado', unita: ['app/gioco', 'app/giochi'] },
     { id: 'contapunti', nome: 'Contapunti', descrizione: 'Schermo diviso a colori: un tocco, un punto', simbolo: 'punti', diretto: true, etichetta: '2, 3 o 4 squadre' }
   ],
   giochi: [
@@ -61,6 +61,7 @@ self.GIOCHI = {
     { categoria: 'carte', nome: 'Conta Monete', descrizione: 'Tre monete a testa: tocca per perderne una (31, Saltacavallo)', link: 'giochi/contamonete/', colore: '#E3B23C', dati: ['gds-contamonete'] },
     { categoria: 'altro', nome: 'Poker', descrizione: 'Le fiches sul telefono: ognuno entra col codice del tavolo', link: 'giochi/poker/', colore: '#E8102A', extra: ['comune/lib/mqtt.min.js', 'comune/lib/qrcode.js'], dati: [{ poker: true }] },
     { categoria: 'altro', nome: '7 Wonders', descrizione: 'Punti finali di tutti, scienza compresa, con storico', link: 'giochi/7wonders/', colore: '#FF8A70', dati: ['giochidisimo:7wonders'] },
+    { categoria: 'altro', nome: 'Wavelength', descrizione: 'Un indizio, una scala, una ruota: trovate il bersaglio nascosto', link: 'giochi/wavelength/', colore: '#15907F', extra: ['giochi/wavelength/carte.js', 'giochi/wavelength/motore.js'], dati: ['gds-wavelength', 'gds-wavelength-partita'] },
     { categoria: 'altro', nome: 'Chi inizia', descrizione: 'Un dito a testa: chi inizia, squadre o ordine di gioco', link: 'giochi/chiinizia/', colore: '#3A78E0', dati: ['gds-chiinizia'] },
     { categoria: 'altro', nome: 'In fronte', descrizione: 'Scritta gigante in orizzontale, da mettere in fronte a chi deve indovinare', link: 'giochi/infronte/', colore: '#C3CAD5', extra: ['giochi/infronte/font/archivo.woff2'], dati: ['gds-infronte'] },
     { categoria: 'contapunti', nome: 'Contapunti', descrizione: 'Schermo diviso a colori: un tocco, un punto', link: 'giochi/contapunti/', colore: '#4F58D9', dati: ['gds-contapunti'] }

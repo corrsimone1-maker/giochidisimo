@@ -53,7 +53,7 @@ Categorie in `giochi.js`:
 - `carte` (Dichiarare, Pegno, Tresette, Conta Monete);
 - `contapunti` (con `diretto: true`: la carta della home apre subito il gioco);
 - `giochi` (Impostore, Lupus, Perudo, Hex ad Aste, Quoridor, Claude Machine, MENTAL, ALIBI, Traccia, GRAVITÀ);
-- `altro` (Poker, 7 Wonders, Chi inizia, In fronte; ha `unita: ['app/gioco','app/giochi']`, quindi la carta dice «n app/giochi»).
+- `altro` (Poker, 7 Wonders, Wavelength, Chi inizia, In fronte; ha `unita: ['app/gioco','app/giochi']`, quindi la carta dice «n app/giochi»).
 - `expansions` (Secret Hitler: Dossier, Camel Up: Economics, Nome in Codice: Double Agents, 7 Wonders: Secret Societies; carta «Expansions» con il fascicolo «Riservato», `unita: ['espansione','espansioni']`).
 
 ## Richieste frequenti
@@ -202,7 +202,7 @@ precedente; serve a volpe, domatore e cavaliere). Opzione «Di chi muore si scop
      Dossier turchese acceso `#08E8DE`, Hex ad Aste blu elettrico `#006BFF`, Camel Up: Economics sabbia calda `#C8A273`,
      Nome in Codice: Double Agents verde acido `#B7E449`, 7 Wonders: Secret Societies porpora `#9B4DDB`, Claude Machine arancione Claude `#D97757`,
      ALIBI giallo evidenziatore `#F2D21B`, MENTAL verde menta `#3DDCA0`, Traccia crema della linea `#FFE9BD`, GRAVITÀ azzurro cielo `#4FC3F7`,
-     Quoridor legno noce `#B8804A`: scelto da Claude, da confermare con Simo);
+     Quoridor legno noce `#B8804A` e Wavelength petrolio `#15907F`: scelti da Claude, da confermare con Simo);
    - `filo` (facoltativo): un filo sottile sul lato interno della striscia, per i colori troppo scuri sul fondo;
    - `extra` se la pagina carica altri file, così funzionano anche offline;
    - `dati` con tutte le chiavi che il gioco salva sul telefono (nomi, squadre, impostazioni, partita), tranne gli
@@ -250,6 +250,7 @@ Convenzioni che Simo ha chiesto, da rispettare in ogni pagina:
   - `gds-traccia` (dove eri rimasto: `area`, `idx` per area), `gds-traccia-storico` (`{ v: 1, t: { idTavola: ['RRUL…'] }, logo }`: le soluzioni trovate come direzioni, cioè i progressi e le stelle);
   - `gds-gravita` e `gds-gravita3d` (dove eri rimasto: `liv`, `az`), `gds-gravita-storico` (`{ v: 1, t: { idLivello: { m, f } } }`: record di rotazioni e firma della mappa), `gds-gravita-sigillo` (`{ d: 1 }` diamante, `{ d: 1, dm: 1 }` dark matter: la home l'ha visto, si può cancellare senza danni);
   - `gds-traccia-sigillo` (`{ h, l }`: ultimo livello di «completato» calcolato dalla home, `l` = 0/1/2, e l'impronta `h` di storico e tavole con cui è stato calcolato; serve a non far lampeggiare il rettangolo, si può cancellare senza danni);
+  - `gds-wavelength` (`modo`, `usate`: le carte già uscite), `gds-wavelength-partita` (lo stato di `WL`, bersaglio compreso);
   - `giochidisimo:7wonders` e `giochidisimo:7wonders:storico`;
   - poker, con il vecchio prefisso `fiches:` (vedi la sezione Poker);
   - `gds-ultimo-uso` (quando è stato aperto l'ultima volta ogni gioco, la scrive `comune/pulizia.js`).
@@ -791,6 +792,24 @@ esiste più (l'arancio) torna al colore di base. Le strisce colorate sopra e sot
   `prove/quoridor.pagina.test.js` (serve `python3 -m http.server 8765`; tocchi veri, paletti non permessi, annulla, 2 giocatori, vittoria,
   ingranaggio, impaginazione su 5 misure di telefono; `SCATTI=cartella`). Se cambi una regola o il computer, aggiungi un caso.
 - Il regolamento sta in `renderRegole()`: se cambi una meccanica, aggiornalo lì.
+
+### Wavelength → `giochi/wavelength/`
+
+Chiesto da Simo il 21/12/2026 («aggiungi wavelength con questo nome, con un tasto per girarlo o girarlo a mano»), in **Altro**.
+Il gioco delle scale: la ruota nasconde un bersaglio, il sensitivo lo guarda e dà un indizio, la squadra sposta la lancetta.
+Un solo telefono. Disegno della ruota e carte sono **originali** (non si copiano quelli della scatola).
+- **Carte** → `carte.js` (`self.WAVELENGTH_CARTE`, coppie `[sinistra, destra]`): si aggiungono solo lì; apostrofi tipografici,
+  niente doppioni, poi `node prove/wavelength.test.js`.
+- **`motore.js`** (`self.WL`, in `extra`): spicchi 2-3-4-3-2 larghi 7°, sul confine vale il più alto. **Squadre** (Lilla e Oro):
+  chi gioca per secondo parte con 1; sinistra/destra vale 1 agli avversari (non se si fa 4); rimonta (4 ed è ancora indietro:
+  rigioca); si vince a 10, pari → un turno a testa. **Cooperativa:** 7 carte, centro 3 (e una carta in più, solo il centro,
+  non lo spicchio accanto che vale anch'esso 3), giudizio finale, vinto da 16.
+- **Pagina:** «Gira la ruota» oppure si trascina col dito (con lo slancio): gira solo l'anello, il bersaglio si estrae a caso
+  con `crypto`. Il bersaglio si guarda **tenendo premuto** e **a coperchio chiuso non è nella pagina**; dopo averlo guardato
+  non si rigira né si cambia carta. Lancetta trascinata; si scopre tenendo premuto. Quando un tasto tenuto premuto scatta, il
+  dito che si alza non deve premere il tasto comparso sotto (`tenuto`/`rilasciato` in `tieniPremuto`).
+- **Prove:** `node prove/wavelength.test.js`; nel browser `prove/wavelength.pagina.test.js` (serve `python3 -m http.server 8765`;
+  `SCATTI=cartella`).
 
 ### Claude Machine → `giochi/machine/`
 
